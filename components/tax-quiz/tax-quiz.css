@@ -1,0 +1,368 @@
+/* 税务师刷题台：在 folk-quiz 的骨架和配色上做的增量样式，只作用于 .folk-quiz 内部 */
+
+.folk-quiz .tax-field {
+  margin-top: 16px;
+}
+
+.folk-quiz .tax-field-label {
+  display: block;
+  font-size: 13px;
+  color: #78849a;
+  margin-bottom: 8px;
+}
+
+.folk-quiz .tax-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.folk-quiz .tax-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid #c9d2df;
+  border-radius: 999px;
+  background: #fff;
+  color: #46536b;
+  font-size: 14px;
+}
+
+.folk-quiz .tax-chip[aria-pressed="true"] {
+  border-color: #134b8a;
+  background: #134b8a;
+  color: #fff;
+}
+
+.folk-quiz .tax-chip i {
+  font-style: normal;
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 12px;
+  opacity: 0.7;
+}
+
+.folk-quiz .tax-hint {
+  margin-top: 8px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: #78849a;
+}
+
+.folk-quiz .tax-material {
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  background: #f4f6f9;
+  border-left: 3px solid #134b8a;
+  border-radius: 0 6px 6px 0;
+}
+
+.folk-quiz .tax-material summary {
+  width: fit-content;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: #134b8a;
+  cursor: pointer;
+}
+
+.folk-quiz .tax-material p {
+  margin-top: 6px;
+  font-size: 13px;
+  line-height: 1.8;
+  color: #46536b;
+}
+
+.folk-quiz .option.is-correct {
+  border-color: #0d7450;
+  background: #e6f3ed;
+}
+
+.folk-quiz .option.is-wrong {
+  border-color: #ad2f28;
+  background: #fbeceb;
+}
+
+.folk-quiz .tax-stamp-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.folk-quiz .tax-stamp {
+  flex: none;
+  width: 84px;
+  height: 84px;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  justify-items: center;
+  border: 3px solid currentColor;
+  border-radius: 10px;
+  transform: rotate(-6deg);
+  color: #c0302a;
+}
+
+.folk-quiz .tax-stamp.is-good {
+  color: #0d7450;
+}
+
+.folk-quiz .tax-stamp.is-mid {
+  color: #96600a;
+  border-style: dashed;
+}
+
+.folk-quiz .tax-stamp-score {
+  font-family: "Songti SC", "Noto Serif SC", serif;
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.folk-quiz .tax-stamp-unit {
+  margin-top: 2px;
+  font-size: 11px;
+  letter-spacing: 0.2em;
+}
+
+.folk-quiz .tax-stamp-note {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.folk-quiz .tax-stamp-note b {
+  font-size: 15px;
+}
+
+.folk-quiz .tax-stamp-scope {
+  font-size: 12px;
+  color: #78849a;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.folk-quiz .tax-review {
+  margin: 22px 0 8px;
+  text-align: left;
+}
+
+.folk-quiz .tax-review-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.folk-quiz .tax-review-head h2 {
+  font-size: 15px;
+}
+
+.folk-quiz .tax-review-tabs {
+  display: inline-flex;
+  padding: 3px;
+  background: #eaeef4;
+  border-radius: 999px;
+}
+
+.folk-quiz .tax-review-tabs button {
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  color: #46536b;
+}
+
+.folk-quiz .tax-review-tabs button.is-on {
+  background: #fff;
+  color: #0e1a2b;
+  box-shadow: 0 1px 3px rgba(14, 26, 43, 0.12);
+}
+
+.folk-quiz .tax-review-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.folk-quiz .tax-review-item {
+  display: grid;
+  gap: 8px;
+  padding: 12px 14px;
+  background: #fff;
+  border: 1px solid #e1e6ee;
+  border-left: 3px solid #c9d2df;
+  border-radius: 10px;
+}
+
+.folk-quiz .tax-review-item.is-bad {
+  border-left-color: #ad2f28;
+}
+
+.folk-quiz .tax-review-item.is-good {
+  border-left-color: #0d7450;
+}
+
+.folk-quiz .tax-review-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.folk-quiz .tax-review-index {
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 12px;
+  color: #78849a;
+}
+
+.folk-quiz .tax-review-stem {
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.folk-quiz .tax-review-answer {
+  font-size: 12.5px;
+  color: #46536b;
+}
+
+.folk-quiz .tax-review-answer b {
+  color: #0e1a2b;
+}
+
+.folk-quiz .tax-review-item summary {
+  width: fit-content;
+  font-size: 12.5px;
+  color: #134b8a;
+  cursor: pointer;
+}
+
+.folk-quiz .tax-review-explain {
+  margin-top: 6px;
+  padding: 10px 12px;
+  background: #f4f6f9;
+  border-radius: 6px;
+  font-size: 13px;
+  line-height: 1.8;
+  color: #46536b;
+}
+
+.folk-quiz .tax-empty {
+  padding: 12px 0;
+  font-size: 13px;
+  color: #78849a;
+}
+
+.folk-quiz .tag {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  background: #eaeef4;
+  color: #46536b;
+}
+
+.folk-quiz .tag-good {
+  background: #e6f3ed;
+  color: #0d7450;
+}
+
+.folk-quiz .tag-bad {
+  background: #fbeceb;
+  color: #ad2f28;
+}
+
+/* ---------- 台账页增量 ---------- */
+
+.folk-quiz .tax-ledger-stats {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1px;
+  margin-bottom: 14px;
+  background: #e1e6ee;
+  border: 1px solid #e1e6ee;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+@media (min-width: 720px) {
+  .folk-quiz .tax-ledger-stats {
+    grid-template-columns: repeat(5, 1fr);
+  }
+}
+
+.folk-quiz .tax-ledger-stats > div {
+  display: grid;
+  gap: 2px;
+  padding: 10px 14px;
+  background: #fff;
+}
+
+.folk-quiz .tax-ledger-stats span {
+  font-size: 11.5px;
+  color: #78849a;
+}
+
+.folk-quiz .tax-ledger-stats b {
+  font-family: "Songti SC", "Noto Serif SC", serif;
+  font-size: 20px;
+  line-height: 1.2;
+}
+
+.folk-quiz .tax-ledger-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.folk-quiz .tax-ledger-search {
+  flex: 1;
+  min-width: 160px;
+  height: 38px;
+  padding: 0 12px;
+  border: 1px solid #c9d2df;
+  border-radius: 8px;
+  font-size: 14px;
+}
+
+.folk-quiz .tax-ledger-link {
+  display: inline-flex;
+  align-items: center;
+  height: 38px;
+  padding: 0 14px;
+  border-radius: 8px;
+  font-size: 14px;
+  text-decoration: none;
+  margin-top: 0;
+  width: auto;
+}
+
+.folk-quiz .tax-ledger-tools .secondary {
+  height: 38px;
+  padding: 0 12px;
+  font-size: 13px;
+  border-radius: 8px;
+  margin-top: 0;
+}
+
+.folk-quiz td.tax-good {
+  color: #0d7450;
+  font-weight: 600;
+}
+
+.folk-quiz td.tax-bad {
+  color: #ad2f28;
+}
+
+.folk-quiz .ledger table td {
+  font-size: 13px;
+}
