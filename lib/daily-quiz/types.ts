@@ -10,6 +10,14 @@ export type DailyQuestion = {
   basis?: string;
 };
 
+export type DailyAssignee = {
+  userId: string;
+  name: string;
+  username: string;
+  phone: string;
+  passwordHash?: string;
+};
+
 export type DailyQuiz = {
   id: string;
   requirement_id: string | null;
@@ -18,6 +26,7 @@ export type DailyQuiz = {
   content: string;
   pass_count: number;
   due_date: string | null;
+  assignees?: DailyAssignee[];
   questions: DailyQuestion[];
 };
 

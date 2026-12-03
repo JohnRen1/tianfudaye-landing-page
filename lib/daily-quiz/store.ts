@@ -1,4 +1,5 @@
 import { createServiceClient } from "@/lib/supabase";
+import { personStamp } from "./roster";
 import type { DailyQuestion, DailyQuiz } from "./types";
 
 const BUCKET = "daily-quiz";
@@ -46,18 +47,19 @@ async function listJson(dir: string) {
   return (data ?? []).map((file) => file.name).filter((name) => name.endsWith(".json"));
 }
 
-/** 服务端内部用：含答案的完整题集 */
-export async function getLatestQuizInternal(): Promise<DailyQuiz | null> {
+async function readQuiz(publishDate: string): Promise<DailyQuiz | null> {
   const supabase = createServiceClient();
-  const names = (await listJson(QUIZ_DIR))
-    .map((name) => name.replace(/\.json$/, ""))
-    .filter((name) => name <= shanghaiToday())
-    .sort((a, b) => b.localeCompare(a));
-  if (names.length === 0) return null;
-  const { data: blob, error } = await supabase.storage.from(BUCKET).download(`${QUIZ_DIR}/${names[0]}.json`);
+  const names = await listJson(QUIZ_DIR);
+  if (!names.includes(`${publishDate}.json`)) return null;
+  const { data: blob, error } = await supabase.storage.from(BUCKET).download(`${QUIZ_DIR}/${publishDate}.json`);
   if (error) throw new Error(`读取题集失败：${error.message}`);
   const quiz = JSON.parse(await blob.text()) as DailyQuiz;
-  return { ...quiz, publish_date: quiz.publish_date || names[0] };
+  return { ...quiz, publish_date: quiz.publish_date || publishDate };
+}
+
+/** 只读当天这份。昨天的题不再下发。 */
+export async function getTodayQuizInternal(): Promise<DailyQuiz | null> {
+  return readQuiz(shanghaiToday());
 }
 
 /** 下发给浏览器：剥离答案、依据 */
@@ -96,9 +98,10 @@ export function gradeQuiz(quiz: DailyQuiz, answers: SubmitInput["answers"]): Sub
 }
 
 /** 文件名里带手机号，列表就能判断重复，不必逐个下载 */
-export async function hasSubmitted(date: string, phone: string): Promise<boolean> {
+export async function hasSubmitted(date: string, phone: string, name: string): Promise<boolean> {
   const names = await listJson(`${SUBMISSION_DIR}/${date}`);
-  return names.some((name) => name.startsWith(`${phone}_`));
+  const stamp = `${personStamp(name, phone)}_`;
+  return names.some((fileName) => fileName.startsWith(stamp));
 }
 
 export async function saveSubmission(
@@ -108,7 +111,7 @@ export async function saveSubmission(
 ): Promise<void> {
   const supabase = createServiceClient();
   const id = crypto.randomUUID();
-  const path = `${SUBMISSION_DIR}/${quiz.publish_date}/${input.phone}_${id}.json`;
+  const path = `${SUBMISSION_DIR}/${quiz.publish_date}/${personStamp(input.name, input.phone)}_${id}.json`;
   const body = JSON.stringify(
     {
       id,

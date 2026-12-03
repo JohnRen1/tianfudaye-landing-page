@@ -409,102 +409,140 @@ export function TaxQuizApp() {
       <a className="skip" href="#main">跳到主要内容</a>
 
       {screen === "intro" && (
-        <main id="main" className="login-page">
-          <form className="login" onSubmit={start}>
-            <h1>{TITLE}</h1>
-            <p className="notice">
-              2026 版《只做好题》+《必刷550题》· 共 {state.bank.total} 道客观题
-            </p>
-            <label>
-              <span className="visually-hidden">姓名</span>
-              <input
-                ref={nameRef}
-                value={name}
-                onChange={(event) => setName(event.target.value)}
-                name="name"
-                placeholder="姓名"
-                autoComplete="name"
-                maxLength={20}
-                aria-invalid={error === "请填写姓名"}
-              />
-            </label>
-            <label>
-              <span className="visually-hidden">手机号</span>
-              <input
-                ref={phoneRef}
-                value={phone}
-                onChange={(event) => setPhone(event.target.value.replace(/\D/g, "").slice(0, 11))}
-                type="tel"
-                name="phone"
-                inputMode="numeric"
-                maxLength={11}
-                placeholder="手机号"
-                autoComplete="tel"
-                spellCheck={false}
-                aria-invalid={error.startsWith("请输入有效")}
-              />
-            </label>
+        <main id="main" className="login-page txq-page">
+          <form className="txq-form" onSubmit={start}>
+            <header className="txq-brand">
+              <span className="txq-mark" aria-hidden="true">税</span>
+              <div className="txq-brand-text">
+                <h1>{TITLE}</h1>
+                <p>2026 版 · 两套题库 · {state.bank.total} 道客观题</p>
+              </div>
+            </header>
 
-            <div className="tax-field">
-              <span className="tax-field-label">题库范围</span>
-              <div className="tax-chips">
-                <button
-                  type="button"
-                  className="tax-chip"
-                  aria-pressed={scope === "all"}
-                  onClick={() => setScope("all")}
-                >
-                  两套题库
-                  <i>{state.bank.total}</i>
-                </button>
-                {banks.map((meta) => (
+            <section className="txq-card">
+              <div className="txq-fields">
+                <label className="txq-field">
+                  <span>姓名</span>
+                  <input
+                    ref={nameRef}
+                    value={name}
+                    onChange={(event) => setName(event.target.value)}
+                    name="name"
+                    placeholder="填写姓名"
+                    autoComplete="name"
+                    maxLength={20}
+                    aria-invalid={error === "请填写姓名"}
+                  />
+                </label>
+                <label className="txq-field">
+                  <span>手机号</span>
+                  <input
+                    ref={phoneRef}
+                    value={phone}
+                    onChange={(event) => setPhone(event.target.value.replace(/\D/g, "").slice(0, 11))}
+                    type="tel"
+                    name="phone"
+                    inputMode="numeric"
+                    maxLength={11}
+                    placeholder="11 位手机号"
+                    autoComplete="tel"
+                    spellCheck={false}
+                    aria-invalid={error.startsWith("请输入有效")}
+                  />
+                </label>
+              </div>
+
+              <div className="txq-group">
+                <div className="txq-group-head">
+                  <h2>题库范围</h2>
+                  <span>{scopeCount} 题可选</span>
+                </div>
+                <div className="txq-seg" role="radiogroup" aria-label="题库范围">
                   <button
-                    key={meta.name}
                     type="button"
-                    className="tax-chip"
-                    aria-pressed={scope === meta.name}
-                    onClick={() => setScope(meta.name)}
+                    role="radio"
+                    aria-checked={scope === "all"}
+                    className="txq-seg-item txq-seg-item--wide"
+                    onClick={() => setScope("all")}
                   >
-                    {meta.name}
-                    <i>{meta.count}</i>
+                    <b>两套题库</b>
+                    <i>{state.bank.total} 题</i>
                   </button>
-                ))}
+                  {banks.map((meta) => (
+                    <button
+                      key={meta.name}
+                      type="button"
+                      role="radio"
+                      aria-checked={scope === meta.name}
+                      className="txq-seg-item"
+                      onClick={() => setScope(meta.name)}
+                    >
+                      <b>{meta.name}</b>
+                      <i>{meta.count} 题</i>
+                    </button>
+                  ))}
+                </div>
+                <p className="txq-meta">
+                  {subjectOptions.map((item) => `${item.label} ${item.count}`).join(" · ")}
+                </p>
               </div>
-              <p className="tax-hint">{subjectOptions.map((item) => `${item.label} ${item.count}`).join(" · ")}，本次从 {scopeCount} 题中抽题</p>
-            </div>
 
-            <div className="tax-field">
-              <span className="tax-field-label">模式</span>
-              <div className="tax-chips">
-                <button type="button" className="tax-chip" aria-pressed={mode === "practice"} onClick={() => setMode("practice")}>
-                  练习（即时解析）
-                </button>
-                <button type="button" className="tax-chip" aria-pressed={mode === "mock"} onClick={() => setMode("mock")}>
-                  模拟考（交卷判分）
-                </button>
-              </div>
-            </div>
-
-            <div className="tax-field">
-              <span className="tax-field-label">题量</span>
-              <div className="tax-chips">
-                {SIZES.map((value) => (
+              <div className="txq-group">
+                <div className="txq-group-head">
+                  <h2>答题模式</h2>
+                </div>
+                <div className="txq-seg" role="radiogroup" aria-label="答题模式">
                   <button
-                    key={String(value)}
                     type="button"
-                    className="tax-chip"
-                    aria-pressed={size === value}
-                    onClick={() => setSize(value)}
+                    role="radio"
+                    aria-checked={mode === "practice"}
+                    className="txq-seg-item"
+                    onClick={() => setMode("practice")}
                   >
-                    {value === "all" ? "全部" : `${value} 题`}
+                    <b>练习</b>
+                    <i>答完即看解析</i>
                   </button>
-                ))}
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={mode === "mock"}
+                    className="txq-seg-item"
+                    onClick={() => setMode("mock")}
+                  >
+                    <b>模拟考</b>
+                    <i>交卷后统一判分</i>
+                  </button>
+                </div>
               </div>
-            </div>
+
+              <div className="txq-group">
+                <div className="txq-group-head">
+                  <h2>本次题量</h2>
+                  <span>不限时</span>
+                </div>
+                <div className="txq-seg txq-seg-3" role="radiogroup" aria-label="本次题量">
+                  {SIZES.map((value) => (
+                    <button
+                      key={String(value)}
+                      type="button"
+                      role="radio"
+                      aria-checked={size === value}
+                      className="txq-seg-item txq-seg-item--center"
+                      onClick={() => setSize(value)}
+                    >
+                      <b>{value === "all" ? "全部" : `${value} 题`}</b>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </section>
 
             {error && <p className="error" role="alert">{error}</p>}
-            <button className="primary" type="submit">开始答题</button>
-            <p className="once">不限时，按自己的节奏答；答完会记录成绩与用时</p>
+
+            <div className="txq-cta-bar">
+              <button className="txq-cta" type="submit">开始答题</button>
+              <p className="txq-foot">按自己的节奏答 · 答完自动记录成绩与用时</p>
+            </div>
           </form>
         </main>
       )}

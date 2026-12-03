@@ -1,16 +1,17 @@
 import { NextResponse } from "next/server";
+import { authenticateAccount } from "@/lib/daily-quiz/password";
 import {
   gradeQuiz,
   hasSubmitted,
   saveSubmission,
-  getLatestQuizInternal,
+  getTodayQuizInternal,
 } from "@/lib/daily-quiz/store";
 
 export const dynamic = "force-dynamic";
 
 type Body = {
-  name?: unknown;
-  phone?: unknown;
+  username?: unknown;
+  password?: unknown;
   durationSeconds?: unknown;
   answers?: unknown;
 };
@@ -23,23 +24,26 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: false, message: "提交内容格式不正确" }, { status: 400 });
   }
 
-  const name = typeof body.name === "string" ? body.name.trim().slice(0, 20) : "";
-  const phone = typeof body.phone === "string" ? body.phone.trim() : "";
+  const username = typeof body.username === "string" ? body.username.trim().slice(0, 100) : "";
+  const password = typeof body.password === "string" ? body.password : "";
   const durationSeconds = typeof body.durationSeconds === "number" ? body.durationSeconds : 0;
   const answers = Array.isArray(body.answers) ? body.answers : [];
 
-  if (!name) {
-    return NextResponse.json({ ok: false, message: "请填写姓名" }, { status: 422 });
-  }
-  if (!/^1[3-9]\d{9}$/.test(phone)) {
-    return NextResponse.json({ ok: false, message: "请填写有效的手机号" }, { status: 422 });
+  if (!username || password.length < 4 || password.length > 256) {
+    return NextResponse.json({ ok: false, message: "账号或密码不正确" }, { status: 401 });
   }
 
   try {
-    const quiz = await getLatestQuizInternal();
+    const quiz = await getTodayQuizInternal();
     if (!quiz) {
-      return NextResponse.json({ ok: false, message: "今天没有发布题目" }, { status: 404 });
+      return NextResponse.json({ ok: false, message: "今天没有需要完成的学习" }, { status: 404 });
     }
+    const account = await authenticateAccount(quiz.assignees, username, password);
+    if (!account) {
+      return NextResponse.json({ ok: false, message: "账号或密码不正确" }, { status: 401 });
+    }
+    const name = account.name;
+    const phone = account.phone;
 
     const normalized = answers
       .filter((item): item is { questionId: string; value: number | string } =>
@@ -59,8 +63,8 @@ export async function POST(request: Request) {
     // 判分只在服务端做，浏览器拿不到答案
     const result = gradeQuiz(quiz, normalized);
 
-    if (await hasSubmitted(quiz.publish_date, phone)) {
-      return NextResponse.json({ ok: false, message: "这个手机号今天已经交过卷了" }, { status: 409 });
+    if (await hasSubmitted(quiz.publish_date, phone, name)) {
+      return NextResponse.json({ ok: false, message: "你今天已经交过卷了" }, { status: 409 });
     }
 
     await saveSubmission(quiz, { name, phone, durationSeconds, answers: normalized }, result);

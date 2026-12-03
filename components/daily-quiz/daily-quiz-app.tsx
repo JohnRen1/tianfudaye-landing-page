@@ -23,7 +23,7 @@ export function DailyQuizApp() {
   const [quiz, setQuiz] = useState<PublicQuiz | null>(null);
   const [note, setNote] = useState("");
   const [name, setName] = useState("");
-  const [phone, setPhone] = useState("");
+  const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [index, setIndex] = useState(0);
   const [values, setValues] = useState<Record<string, AnswerValue>>({});
@@ -46,7 +46,7 @@ export function DailyQuizApp() {
           return;
         }
         if (!payload.quiz) {
-          setNote("今天还没有发布题目，明天再来看看");
+          setNote("今天没有需要完成的学习");
           setScreen("empty");
           return;
         }
@@ -75,23 +75,36 @@ export function DailyQuizApp() {
   const current: PublicQuestion | undefined = questions[index];
   const answered = current ? values[current.id] !== undefined : false;
 
-  function start() {
-    if (!quiz) return;
-    if (!name.trim()) {
-      setError("请填写姓名");
+  async function start() {
+    if (!quiz || busy) return;
+    if (!name.trim() || password.length < 4) {
+      setError("请填写账号和密码");
       return;
     }
-    if (!/^1[3-9]\d{9}$/.test(phone)) {
-      setError("请输入有效的 11 位手机号");
-      return;
-    }
+    setBusy(true);
     setError("");
-    setValues({});
-    setDraft("");
-    setIndex(0);
-    setSeconds(0);
-    setStartedAt(Date.now());
-    setScreen("quiz");
+    try {
+      const response = await fetch("/api/daily-quiz/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username: name.trim(), password }),
+      });
+      const payload = (await response.json()) as SubmitResponse;
+      if (!payload.ok) {
+        setError(payload.message ?? "账号或密码不正确");
+        return;
+      }
+      setValues({});
+      setDraft("");
+      setIndex(0);
+      setSeconds(0);
+      setStartedAt(Date.now());
+      setScreen("quiz");
+    } catch {
+      setError("网络异常，请稍后再试");
+    } finally {
+      setBusy(false);
+    }
   }
 
   function pick(value: AnswerValue) {
@@ -120,8 +133,8 @@ export function DailyQuizApp() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          name: name.trim(),
-          phone,
+          username: name.trim(),
+          password,
           durationSeconds: Math.max(0, Math.round((Date.now() - startedAt) / 1000)),
           answers: questions.map((question) => ({
             questionId: question.id,
@@ -188,28 +201,29 @@ export function DailyQuizApp() {
             {quiz.content && <p className="notice daily-content">{quiz.content}</p>}
             <p className="daily-meta">本日共 {quiz.questions.length} 题</p>
             <label>
-              <span className="visually-hidden">姓名</span>
+              <span className="visually-hidden">账号</span>
               <input
                 value={name}
                 onChange={(event) => setName(event.target.value)}
-                placeholder="姓名（与公司登记一致）"
-                maxLength={20}
+                placeholder="账号"
+                autoComplete="username"
+                maxLength={100}
               />
             </label>
             <label>
-              <span className="visually-hidden">手机号</span>
+              <span className="visually-hidden">密码</span>
               <input
-                value={phone}
-                onChange={(event) => setPhone(event.target.value.replace(/\D/g, "").slice(0, 11))}
-                inputMode="numeric"
-                maxLength={11}
-                placeholder="手机号"
-                type="tel"
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                placeholder="密码"
+                type="password"
+                autoComplete="current-password"
+                maxLength={256}
               />
             </label>
             {error && <p className="error" role="alert">{error}</p>}
-            <button className="primary" type="submit">开始答题</button>
-            <p className="once">同一天同一手机号只能交卷一次</p>
+            <button className="primary" type="submit" disabled={busy}>开始答题</button>
+            <p className="once">使用数据中台的账号和密码。同一天只能交卷一次。</p>
           </form>
         </main>
       </div>

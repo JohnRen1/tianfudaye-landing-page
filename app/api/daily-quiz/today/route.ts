@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
-import { getLatestQuizInternal, toPublicQuiz } from "@/lib/daily-quiz/store";
+import { getTodayQuizInternal, toPublicQuiz } from "@/lib/daily-quiz/store";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
   try {
-    const quiz = await getLatestQuizInternal();
+    const quiz = await getTodayQuizInternal();
     if (!quiz) {
       return NextResponse.json({ ok: true, quiz: null });
     }
