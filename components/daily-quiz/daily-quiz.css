@@ -1,5 +1,124 @@
 /* 每日答题：在 folk-quiz 骨架上补充的少量样式 */
 
+.folk-quiz .daily-gate {
+  background: #f5f6f8;
+}
+
+.folk-quiz .daily-panel {
+  width: min(100%, 400px);
+  padding: 28px 24px 24px;
+  background: #fff;
+  border: 1px solid #e6e8eb;
+  border-radius: 12px;
+}
+
+.folk-quiz .daily-panel h1 {
+  margin: 10px 0 0;
+  font-size: 22px;
+  line-height: 1.45;
+}
+
+.folk-quiz .daily-kicker {
+  color: #5c6570;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.folk-quiz .daily-date {
+  margin-top: 4px;
+  color: #1f2329;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.folk-quiz .daily-aside {
+  margin-top: 12px;
+  color: #5c6570;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.folk-quiz .daily-panel .once {
+  text-align: left;
+}
+
+.folk-quiz .daily-finish .stat-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.folk-quiz .daily-review {
+  display: grid;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.folk-quiz .daily-review h2 {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.folk-quiz .daily-review article {
+  display: grid;
+  gap: 8px;
+  padding: 14px 14px 12px;
+  background: #fff;
+  border: 1px solid #e6e8eb;
+  border-radius: 12px;
+}
+
+.folk-quiz .daily-review article b,
+.folk-quiz .daily-review article p {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.folk-quiz .daily-review article p {
+  color: #3d4450;
+  font-weight: 400;
+  font-size: 13px;
+}
+
+.folk-quiz .daily-review ol {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.folk-quiz .daily-review li {
+  display: grid;
+  gap: 2px;
+  color: #3d4450;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.folk-quiz .daily-review li.is-correct {
+  color: #178a45;
+  font-weight: 600;
+}
+
+.folk-quiz .daily-review small {
+  color: #5c6570;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.5;
+}
+
+.folk-quiz .daily-review li.is-correct small {
+  color: #3d6b52;
+}
+
+.folk-quiz .daily-review em {
+  color: #d23b32;
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 600;
+}
+
 .folk-quiz .daily-content {
   white-space: pre-wrap;
   font-size: 13px;

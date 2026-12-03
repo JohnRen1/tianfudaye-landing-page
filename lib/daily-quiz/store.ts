@@ -104,6 +104,28 @@ export async function hasSubmitted(date: string, phone: string, name: string): P
   return names.some((fileName) => fileName.startsWith(stamp));
 }
 
+export async function hasExternalLock(requirementId: string, userId: string): Promise<boolean> {
+  const supabase = createServiceClient();
+  const { data, error } = await supabase.storage.from(BUCKET).download(`locks/${requirementId}/${userId}.json`);
+  return !error && Boolean(data);
+}
+
+export async function readSubmission(date: string, phone: string, name: string) {
+  const supabase = createServiceClient();
+  const names = await listJson(`${SUBMISSION_DIR}/${date}`);
+  const stamp = `${personStamp(name, phone)}_`;
+  const fileName = names.find((item) => item.startsWith(stamp));
+  if (!fileName) return null;
+  const { data, error } = await supabase.storage.from(BUCKET).download(`${SUBMISSION_DIR}/${date}/${fileName}`);
+  if (error) throw new Error(`读取作答失败：${error.message}`);
+  return JSON.parse(await data.text()) as {
+    score?: number;
+    total?: number;
+    durationSeconds?: number;
+    answers?: Array<{ questionId: string; value: number | string }>;
+  };
+}
+
 export async function saveSubmission(
   quiz: DailyQuiz,
   input: SubmitInput,

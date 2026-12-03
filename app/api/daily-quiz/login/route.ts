@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
+import { reviewQuiz } from "@/lib/daily-quiz/explain";
 import { authenticateAccount } from "@/lib/daily-quiz/password";
-import { hasSubmitted, getTodayQuizInternal } from "@/lib/daily-quiz/store";
+import { hasExternalLock, hasSubmitted, getTodayQuizInternal, readSubmission } from "@/lib/daily-quiz/store";
 
 export const dynamic = "force-dynamic";
 
@@ -32,8 +33,32 @@ export async function POST(request: Request) {
     if (!account) {
       return NextResponse.json({ ok: false, message: "账号或密码不正确" }, { status: 401 });
     }
+    const requirementId = quiz.requirementId || quiz.requirement_id || "";
+    if (requirementId && await hasExternalLock(requirementId, account.userId)) {
+      const saved = await readSubmission(quiz.publish_date, account.phone, account.name);
+      if (!saved) {
+        return NextResponse.json({
+          ok: true,
+          already: true,
+          closed: true,
+          review: reviewQuiz(quiz, []),
+        });
+      }
+    }
     if (await hasSubmitted(quiz.publish_date, account.phone, account.name)) {
-      return NextResponse.json({ ok: false, message: "你今天已经交过卷了" }, { status: 409 });
+      const saved = await readSubmission(quiz.publish_date, account.phone, account.name);
+      const answers = saved?.answers ?? [];
+      const score = saved?.score ?? 0;
+      const total = saved?.total ?? quiz.questions.length;
+      return NextResponse.json({
+        ok: true,
+        already: true,
+        score,
+        total,
+        passed: score >= Number(quiz.pass_count || total),
+        durationSeconds: saved?.durationSeconds ?? 0,
+        review: reviewQuiz(quiz, answers),
+      });
     }
     return NextResponse.json({ ok: true });
   } catch (cause) {

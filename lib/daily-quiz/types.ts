@@ -26,6 +26,7 @@ export type DailyQuiz = {
   content: string;
   pass_count: number;
   due_date: string | null;
+  requirementId?: string;
   assignees?: DailyAssignee[];
   questions: DailyQuestion[];
 };

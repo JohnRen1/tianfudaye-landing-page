@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import type { ReviewItem } from "@/lib/daily-quiz/explain";
 import type { PublicQuestion, PublicQuiz } from "@/lib/daily-quiz/store";
 import { formatClock } from "@/lib/daily-quiz/types";
 import "../folk-quiz/folk-quiz.css";
@@ -9,6 +10,13 @@ import "./daily-quiz.css";
 type Screen = "loading" | "empty" | "ready" | "quiz" | "done";
 type AnswerValue = number | string;
 
+function todayLabel() {
+  const options = { timeZone: "Asia/Shanghai" } as const;
+  const date = new Intl.DateTimeFormat("zh-CN", { ...options, month: "long", day: "numeric" }).format(new Date());
+  const weekday = new Intl.DateTimeFormat("zh-CN", { ...options, weekday: "short" }).format(new Date());
+  return `${date} ${weekday}`;
+}
+
 type SubmitResponse = {
   ok: boolean;
   message?: string;
@@ -16,6 +24,10 @@ type SubmitResponse = {
   total?: number;
   passed?: boolean;
   passCount?: number;
+  review?: ReviewItem[];
+  already?: boolean;
+  closed?: boolean;
+  durationSeconds?: number;
 };
 
 export function DailyQuizApp() {
@@ -32,6 +44,8 @@ export function DailyQuizApp() {
   const [startedAt, setStartedAt] = useState(0);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<{ score: number; total: number; passed: boolean } | null>(null);
+  const [review, setReview] = useState<ReviewItem[]>([]);
+  const [closed, setClosed] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -94,6 +108,18 @@ export function DailyQuizApp() {
         setError(payload.message ?? "账号或密码不正确");
         return;
       }
+      if (payload.already) {
+        setClosed(true);
+        setResult(typeof payload.score === "number" ? {
+          score: payload.score,
+          total: payload.total ?? quiz.questions.length,
+          passed: Boolean(payload.passed),
+        } : null);
+        setReview(payload.review ?? []);
+        setSeconds(payload.durationSeconds ?? 0);
+        setScreen("done");
+        return;
+      }
       setValues({});
       setDraft("");
       setIndex(0);
@@ -144,9 +170,20 @@ export function DailyQuizApp() {
       });
       const payload = (await response.json()) as SubmitResponse;
       if (!payload.ok) {
+        if (payload.already || payload.closed) {
+          setClosed(true);
+          setResult(typeof payload.score === "number" ? {
+            score: payload.score,
+            total: payload.total ?? quiz.questions.length,
+            passed: Boolean(payload.passed),
+          } : null);
+          setReview(payload.review ?? []);
+          setSeconds(payload.durationSeconds ?? 0);
+          setScreen("done");
+          return;
+        }
         setError(payload.message ?? "交卷失败");
         setBusy(false);
-        if (response.status === 409) setScreen("ready");
         return;
       }
       setResult({
@@ -154,6 +191,8 @@ export function DailyQuizApp() {
         total: payload.total ?? questions.length,
         passed: Boolean(payload.passed),
       });
+      setClosed(true);
+      setReview(payload.review ?? []);
       setScreen("done");
     } catch {
       setError("网络异常，请稍后再试");
@@ -165,8 +204,11 @@ export function DailyQuizApp() {
   if (screen === "loading") {
     return (
       <div className="folk-quiz">
-        <main className="login-page">
-          <p className="notice">正在读取今日题目…</p>
+        <main className="login-page daily-gate">
+          <section className="daily-panel">
+            <p className="daily-kicker">每日一练</p>
+            <h1>正在读取今日题目</h1>
+          </section>
         </main>
       </div>
     );
@@ -175,12 +217,13 @@ export function DailyQuizApp() {
   if (screen === "empty") {
     return (
       <div className="folk-quiz">
-        <main className="login-page">
-          <div className="login">
-            <h1>每日一练</h1>
-            <p className="notice">{note}</p>
-            <p className="once">题目每天更新</p>
-          </div>
+        <main className="login-page daily-gate">
+          <section className="daily-panel">
+            <p className="daily-kicker">每日一练</p>
+            <p className="daily-date">{todayLabel()}</p>
+            <h1>{note}</h1>
+            <p className="daily-aside">开放的学习会在当天出现在这里。</p>
+          </section>
         </main>
       </div>
     );
@@ -189,14 +232,16 @@ export function DailyQuizApp() {
   if (screen === "ready" && quiz) {
     return (
       <div className="folk-quiz">
-        <main className="login-page">
+        <main className="login-page daily-gate">
           <form
-            className="login"
+            className="login daily-panel"
             onSubmit={(event) => {
               event.preventDefault();
               start();
             }}
           >
+            <p className="daily-kicker">每日一练</p>
+            <p className="daily-date">{todayLabel()}</p>
             <h1>{quiz.title}</h1>
             {quiz.content && <p className="notice daily-content">{quiz.content}</p>}
             <p className="daily-meta">本日共 {quiz.questions.length} 题</p>
@@ -230,7 +275,7 @@ export function DailyQuizApp() {
     );
   }
 
-  if (screen === "quiz" && quiz && current) {
+  if (screen === "quiz" && quiz && current && !closed) {
     return (
       <div className="folk-quiz">
         <main className="quiz-page">
@@ -312,18 +357,18 @@ export function DailyQuizApp() {
     );
   }
 
-  if (screen === "done" && quiz && result) {
+  if (screen === "done" && quiz && (result || closed)) {
     return (
       <div className="folk-quiz">
-        <main className="quiz-page finish">
+        <main className="quiz-page finish daily-finish">
           <div className="frame">
             <div className="finish-hero">
-              <h1>{result.passed ? "通过" : "未通过"}</h1>
+              <h1>{result ? (result.passed ? "通过" : "未通过") : "已交卷"}</h1>
               <p>
-                {name}，本日共 {result.total} 题，答对 {result.score} 题
+                {result ? `${name}，本日共 ${result.total} 题，答对 ${result.score} 题` : `${name}，这次学习已经交过卷`}
               </p>
             </div>
-            <div className="stat-grid">
+            {result && <div className="stat-grid">
               <div>
                 <span>答对</span>
                 <b className="good">
@@ -338,8 +383,25 @@ export function DailyQuizApp() {
                 <span>用时</span>
                 <b className="net">{formatClock(seconds)}</b>
               </div>
-            </div>
-            <p className="formula">成绩已提交，明天会有新的题目</p>
+            </div>}
+            {review.length > 0 && <section className="daily-review">
+              <h2>解析</h2>
+              {review.map((item, itemIndex) => <article key={item.id}>
+                <b>{itemIndex + 1}. {item.text}</b>
+                {item.options.length > 0 ? <ol>
+                  {item.options.map((option) => <li key={option.text} className={option.correct ? "is-correct" : undefined}>
+                    <span>{option.text}</span>
+                    {option.chosen && !option.correct && <em>你的选择</em>}
+                    {option.note && <small>{option.note}</small>}
+                  </li>)}
+                </ol> : <ol>
+                  <li><span>你的答案：{item.given || "未填写"}</span></li>
+                  <li className="is-correct"><span>参考答案：{item.answerText}</span></li>
+                </ol>}
+                {item.extra && <p>解析：{item.extra}</p>}
+              </article>)}
+            </section>}
+            <p className="formula">交卷后不能再答。明天会有新的题目。</p>
           </div>
         </main>
       </div>

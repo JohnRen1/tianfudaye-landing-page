@@ -1,8 +1,11 @@
 import { NextResponse } from "next/server";
+import { reviewQuiz } from "@/lib/daily-quiz/explain";
 import { authenticateAccount } from "@/lib/daily-quiz/password";
 import {
   gradeQuiz,
+  hasExternalLock,
   hasSubmitted,
+  readSubmission,
   saveSubmission,
   getTodayQuizInternal,
 } from "@/lib/daily-quiz/store";
@@ -61,14 +64,37 @@ export async function POST(request: Request) {
     }
 
     // 判分只在服务端做，浏览器拿不到答案
+    const requirementId = quiz.requirementId || quiz.requirement_id || "";
+    if (requirementId && await hasExternalLock(requirementId, account.userId)) {
+      return NextResponse.json({
+        ok: false,
+        already: true,
+        closed: true,
+        message: "已经交卷，不能再答",
+        review: reviewQuiz(quiz, []),
+      }, { status: 409 });
+    }
+
     const result = gradeQuiz(quiz, normalized);
 
     if (await hasSubmitted(quiz.publish_date, phone, name)) {
-      return NextResponse.json({ ok: false, message: "你今天已经交过卷了" }, { status: 409 });
+      const saved = await readSubmission(quiz.publish_date, phone, name);
+      const score = saved?.score ?? result.score;
+      const total = saved?.total ?? result.total;
+      return NextResponse.json({
+        ok: false,
+        already: true,
+        message: "已经交卷，不能再答",
+        score,
+        total,
+        passed: score >= Number(quiz.pass_count || total),
+        durationSeconds: saved?.durationSeconds ?? 0,
+        review: reviewQuiz(quiz, saved?.answers ?? []),
+      }, { status: 409 });
     }
 
     await saveSubmission(quiz, { name, phone, durationSeconds, answers: normalized }, result);
-    return NextResponse.json({ ok: true, ...result });
+    return NextResponse.json({ ok: true, ...result, review: reviewQuiz(quiz, normalized) });
   } catch (cause) {
     console.error("[daily-quiz] 交卷失败", cause);
     return NextResponse.json({ ok: false, message: "交卷失败，请稍后再试" }, { status: 500 });
