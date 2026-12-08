@@ -1,4 +1,4 @@
-const CACHE_NAME = 'fengniao-pwa-v2';
+const CACHE_NAME = 'fengniao-pwa-v13';
 const ASSETS = [
   './',
   './index.html',
@@ -9,17 +9,7 @@ const ASSETS = [
   './manifest.json',
   './assets/apple-touch-icon.png',
   './assets/icon-192.png',
-  './assets/icon-512.png',
-  './assets/avatar.png',
-  './assets/helmet.png',
-  './assets/scooter.png',
-  './assets/care-rider.png',
-  './assets/act-run.png',
-  './assets/act-invite.png',
-  './assets/cat-mall.png',
-  './assets/cat-care.png',
-  './assets/cat-learn.png',
-  './assets/helper.png'
+  './assets/icon-512.png'
 ];
 
 self.addEventListener('install', (event) => {

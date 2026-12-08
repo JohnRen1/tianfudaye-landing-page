@@ -1,4 +1,4 @@
-const STORAGE_KEY = 'fengniao_pwa_demo_v1';
+const STORAGE_KEY = 'fengniao_pwa_demo_v2';
 
 const DEFAULT_DATA = {
   rider: {
@@ -84,6 +84,104 @@ const DEFAULT_DATA = {
       subsidy: '1050.00',
       reward: '400.00',
       deduct: '0.00'
+    },
+    {
+      month: 7,
+      range: '07.01-07.31',
+      gross: '11246.80',
+      advance: null,
+      net: '11246.80',
+      status: '已出账，已打款',
+      statusType: 'paid',
+      orders: 1624,
+      basePay: '9486.80',
+      subsidy: '1260.00',
+      reward: '500.00',
+      deduct: '0.00'
+    },
+    {
+      month: 6,
+      range: '06.01-06.30',
+      gross: '10682.40',
+      advance: '-1000.00',
+      net: '9682.40',
+      status: '已出账，已打款',
+      statusType: 'paid',
+      orders: 1560,
+      basePay: '9122.40',
+      subsidy: '1110.00',
+      reward: '450.00',
+      deduct: '0.00'
+    },
+    {
+      month: 5,
+      range: '05.01-05.31',
+      gross: '11420.65',
+      advance: null,
+      net: '11420.65',
+      status: '已出账，已打款',
+      statusType: 'paid',
+      orders: 1685,
+      basePay: '9710.65',
+      subsidy: '1210.00',
+      reward: '500.00',
+      deduct: '0.00'
+    },
+    {
+      month: 4,
+      range: '04.01-04.30',
+      gross: '9864.20',
+      advance: null,
+      net: '9864.20',
+      status: '已出账，已打款',
+      statusType: 'paid',
+      orders: 1452,
+      basePay: '8514.20',
+      subsidy: '950.00',
+      reward: '400.00',
+      deduct: '0.00'
+    },
+    {
+      month: 3,
+      range: '03.01-03.31',
+      gross: '10195.50',
+      advance: null,
+      net: '10195.50',
+      status: '已出账，已打款',
+      statusType: 'paid',
+      orders: 1496,
+      basePay: '8795.50',
+      subsidy: '1000.00',
+      reward: '400.00',
+      deduct: '0.00'
+    },
+    {
+      month: 2,
+      range: '02.01-02.28',
+      gross: '9128.40',
+      advance: null,
+      net: '9128.40',
+      status: '已出账，已打款',
+      statusType: 'paid',
+      orders: 1290,
+      basePay: '7628.40',
+      subsidy: '900.00',
+      reward: '600.00',
+      deduct: '0.00'
+    },
+    {
+      month: 1,
+      range: '01.01-01.31',
+      gross: '10842.15',
+      advance: null,
+      net: '10842.15',
+      status: '已出账，已打款',
+      statusType: 'paid',
+      orders: 1584,
+      basePay: '9192.15',
+      subsidy: '1150.00',
+      reward: '500.00',
+      deduct: '0.00'
     }
   ],
   hallOrders: {
@@ -138,6 +236,8 @@ const VIEW_THEME = {
   page: '#ffffff'
 };
 
+const ROOT_TABS = ['hall', 'orders', 'work', 'income'];
+
 function applyViewState() {
   const top = navStack[navStack.length - 1];
   const prev = navStack.length > 1 ? navStack[navStack.length - 2] : null;
@@ -149,6 +249,22 @@ function applyViewState() {
   });
   const meta = document.getElementById('meta-theme-color');
   if (meta) meta.setAttribute('content', VIEW_THEME[top] || '#ffffff');
+
+  const tabbar = document.getElementById('app-tabbar');
+  if (tabbar) {
+    const showTabbar = ROOT_TABS.includes(top);
+    tabbar.classList.toggle('hidden', !showTabbar);
+    tabbar.querySelectorAll('.tb-item').forEach((item) => {
+      item.classList.toggle('on', item.dataset.tab === top);
+    });
+  }
+}
+
+function switchRootTab(tabName) {
+  navStack = [tabName];
+  if (tabName === 'hall') renderHall();
+  if (tabName === 'orders') renderOrders();
+  applyViewState();
 }
 
 function go(viewName) {
@@ -161,6 +277,8 @@ function go(viewName) {
   if (viewName === 'settings') populateSettings();
   if (viewName === 'hall') renderHall();
   if (viewName === 'orders') renderOrders();
+  const targetScroll = document.querySelector(`#view-${viewName} .scroll-body`);
+  if (targetScroll) targetScroll.scrollTop = 0;
   applyViewState();
 }
 
@@ -206,18 +324,18 @@ function renderBills() {
           ? 'status-pending'
           : 'status-paid';
       const advanceRow = b.advance
-        ? `<div class="bill-row"><span class="bill-k">预支薪资</span><span class="bill-v">${b.advance}</span></div>`
+        ? `<div class="bill-row"><span class="bill-k">预支薪资</span><span class="bill-v">${b.advance.replace('-', '−')}</span></div>`
         : '';
       return `
         <div class="bill-card" onclick="openBillDetail(${idx})">
           <div class="bill-head">
             <div class="bill-title-wrap">
               <span class="bill-month">${b.month}月应发薪资</span>
-              <span class="bill-range">（${b.range}）</span>
+              <span class="bill-range">(${b.range.replace('-', '–')})</span>
             </div>
             <div class="bill-amount-wrap">
-              <span class="bill-amount">${b.gross}元</span>
-              <span class="bill-chevron">›</span>
+              <span class="bill-amount"><span class="bill-num">${b.gross}</span><span class="bill-unit">元</span></span>
+              <span class="bill-chevron"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5L10.5 8L6 12.5"/></svg></span>
             </div>
           </div>
           ${advanceRow}
