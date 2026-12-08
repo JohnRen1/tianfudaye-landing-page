@@ -1,0 +1,25 @@
+{
+  "name": "蜂鸟骑士",
+  "short_name": "蜂鸟骑士",
+  "description": "蜂鸟骑士移动工作台与收入账单演示版",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#261810",
+  "theme_color": "#261810",
+  "icons": [
+    {
+      "src": "./assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

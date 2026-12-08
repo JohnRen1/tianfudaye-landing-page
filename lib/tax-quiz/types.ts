@@ -36,10 +36,23 @@ export type Mode = "practice" | "mock";
 /** 题目 id → 选中的选项字母 */
 export type Answers = Record<string, string[]>;
 
+export const PASS_SCORE = 60;
+
+export type TaxQuizUser = {
+  userId: string;
+  username: string;
+  name: string;
+  phone: string;
+};
+
 export type Attempt = {
   id: string;
   mode: Mode;
+  userId?: string;
+  username?: string;
   name: string;
+  phone?: string;
+  bankScope?: string;
   subject: string;
   scope: string;
   total: number;
@@ -47,6 +60,7 @@ export type Attempt = {
   wrong: number;
   unanswered: number;
   score: number;
+  passed?: boolean;
   durationSeconds: number;
   submittedAt: string;
   byType?: Array<{ type: QuestionType; total: number; correct: number }>;

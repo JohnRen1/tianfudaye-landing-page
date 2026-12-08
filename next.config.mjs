@@ -18,12 +18,22 @@ const nextConfig = {
   images: {
     unoptimized: true,
   },
-  // /bitpie 是 public 下的静态目录，Next 不会自动给目录做 index 解析，
-  // 这里补两个跳转，让短链接可用（PWA 的 scope 仍然是 /bitpie/）
+  // /bitpie、/fengniao 是 public 下的静态目录，Next 不会自动给目录做 index 解析，
+  // 这里补跳转，让短链接可用（PWA 的 scope 分别是 /bitpie/ 与 /fengniao/）
   async redirects() {
     return [
       { source: '/bitpie', destination: '/bitpie/index.html?embed=1', permanent: false },
       { source: '/bitpie/', destination: '/bitpie/index.html?embed=1', permanent: false },
+      { source: '/fengniao', destination: '/fengniao/index.html', permanent: false },
+      { source: '/fengniao/', destination: '/fengniao/index.html', permanent: false },
+    ]
+  },
+  async headers() {
+    return [
+      {
+        source: '/daily-quiz',
+        headers: [{ key: 'Cache-Control', value: 'no-store, max-age=0' }],
+      },
     ]
   },
 }

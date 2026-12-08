@@ -30,10 +30,16 @@ type SubmitResponse = {
   durationSeconds?: number;
 };
 
-export function DailyQuizApp() {
-  const [screen, setScreen] = useState<Screen>("loading");
-  const [quiz, setQuiz] = useState<PublicQuiz | null>(null);
-  const [note, setNote] = useState("");
+export function DailyQuizApp({
+  initialQuiz = null,
+  initialMessage = "",
+}: {
+  initialQuiz?: PublicQuiz | null;
+  initialMessage?: string;
+}) {
+  const [screen, setScreen] = useState<Screen>(initialQuiz ? "ready" : "empty");
+  const [quiz, setQuiz] = useState<PublicQuiz | null>(initialQuiz);
+  const [note, setNote] = useState(initialMessage || (initialQuiz ? "" : "今天没有需要完成的学习"));
   const [name, setName] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -47,35 +53,33 @@ export function DailyQuizApp() {
   const [review, setReview] = useState<ReviewItem[]>([]);
   const [closed, setClosed] = useState(false);
 
-  useEffect(() => {
-    let active = true;
-    (async () => {
-      try {
-        const response = await fetch("/api/daily-quiz/today", { cache: "no-store" });
-        const payload = (await response.json()) as { ok: boolean; quiz?: PublicQuiz | null; message?: string };
-        if (!active) return;
-        if (!payload.ok) {
-          setNote(payload.message ?? "题目读取失败");
-          setScreen("empty");
-          return;
-        }
-        if (!payload.quiz) {
-          setNote("今天没有需要完成的学习");
-          setScreen("empty");
-          return;
-        }
-        setQuiz(payload.quiz);
-        setScreen("ready");
-      } catch {
-        if (!active) return;
-        setNote("网络异常，请稍后再试");
+  async function reload() {
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), 8000);
+    setScreen("loading");
+    try {
+      const response = await fetch("/api/daily-quiz/today", { signal: controller.signal });
+      const payload = (await response.json()) as { ok: boolean; quiz?: PublicQuiz | null; message?: string };
+      if (!payload.ok) {
+        setNote(payload.message ?? "题目读取失败");
         setScreen("empty");
+        return;
       }
-    })();
-    return () => {
-      active = false;
-    };
-  }, []);
+      if (!payload.quiz) {
+        setNote("今天没有需要完成的学习");
+        setScreen("empty");
+        return;
+      }
+      setQuiz(payload.quiz);
+      setNote("");
+      setScreen("ready");
+    } catch {
+      setNote("网络异常，请稍后再试");
+      setScreen("empty");
+    } finally {
+      window.clearTimeout(timer);
+    }
+  }
 
   useEffect(() => {
     if (screen !== "quiz") return;
@@ -223,6 +227,7 @@ export function DailyQuizApp() {
             <p className="daily-date">{todayLabel()}</p>
             <h1>{note}</h1>
             <p className="daily-aside">开放的学习会在当天出现在这里。</p>
+            <button type="button" onClick={() => void reload()}>重新读取</button>
           </section>
         </main>
       </div>
@@ -389,9 +394,8 @@ export function DailyQuizApp() {
               {review.map((item, itemIndex) => <article key={item.id}>
                 <b>{itemIndex + 1}. {item.text}</b>
                 {item.options.length > 0 ? <ol>
-                  {item.options.map((option) => <li key={option.text} className={option.correct ? "is-correct" : undefined}>
+                  {item.options.map((option) => <li key={option.text} className={option.correct ? "is-correct" : option.chosen ? "is-wrong" : undefined}>
                     <span>{option.text}</span>
-                    {option.chosen && !option.correct && <em>你的选择</em>}
                     {option.note && <small>{option.note}</small>}
                   </li>)}
                 </ol> : <ol>

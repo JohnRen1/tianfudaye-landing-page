@@ -6,7 +6,7 @@ export function normalizeLetters(letters: string[]): string {
 }
 
 export function isMulti(question: Question): boolean {
-  return question.answer.length > 1;
+  return question.type === "多选" || question.answer.length > 1;
 }
 
 export function isCorrect(question: Question, chosen: string[] | undefined): boolean {
@@ -92,6 +92,25 @@ export function formatDateTime(iso: string): string {
 
 export function percent(part: number, total: number): number {
   return total === 0 ? 0 : Math.round((part / total) * 100);
+}
+
+export function maskPhone(phone: string): string {
+  const digits = phone.replace(/\D/g, "");
+  if (digits.length === 11) {
+    return digits.replace(/(\d{3})\d{4}(\d{4})/, "$1****$2");
+  }
+  return phone;
+}
+
+export function shanghaiDateKey(input: string | Date = new Date()): string {
+  const date = typeof input === "string" ? new Date(input) : input;
+  if (Number.isNaN(date.getTime())) return "";
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Shanghai",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(date);
 }
 
 /* ---------------- 组卷 ---------------- */
@@ -240,7 +259,7 @@ export type ActiveSession = {
 };
 
 export type LocalData = {
-  prefs: { name: string };
+  prefs: { name: string; username: string };
   seen: string[];
   wrong: WrongEntry[];
   attempts: Attempt[];
@@ -248,7 +267,7 @@ export type LocalData = {
 };
 
 const EMPTY: LocalData = {
-  prefs: { name: "" },
+  prefs: { name: "", username: "" },
   seen: [],
   wrong: [],
   attempts: [],
@@ -263,7 +282,10 @@ export function readLocal(): LocalData {
     const parsed = JSON.parse(raw) as Partial<LocalData> | null;
     if (!parsed || typeof parsed !== "object") return { ...EMPTY };
     return {
-      prefs: { name: typeof parsed.prefs?.name === "string" ? parsed.prefs.name : "" },
+      prefs: {
+        name: typeof parsed.prefs?.name === "string" ? parsed.prefs.name : "",
+        username: typeof parsed.prefs?.username === "string" ? parsed.prefs.username : "",
+      },
       seen: Array.isArray(parsed.seen) ? parsed.seen.filter((id) => typeof id === "string") : [],
       wrong: Array.isArray(parsed.wrong)
         ? parsed.wrong.filter((entry) => entry && typeof entry.qid === "string")

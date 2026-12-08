@@ -112,11 +112,14 @@
   color: #3d6b52;
 }
 
-.folk-quiz .daily-review em {
+.folk-quiz .daily-review li.is-wrong {
   color: #d23b32;
-  font-size: 12px;
-  font-style: normal;
   font-weight: 600;
+}
+
+.folk-quiz .daily-review li.is-wrong small {
+  color: #5c6570;
+  font-weight: 400;
 }
 
 .folk-quiz .daily-content {

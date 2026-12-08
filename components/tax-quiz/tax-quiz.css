@@ -367,10 +367,12 @@
   font-size: 13px;
 }
 
-/* ================= 入场页重做 ================= */
+/* ================= 入场页 ================= */
 
 .folk-quiz .txq-page {
-  display: block;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
   min-height: 100svh;
   padding: max(28px, env(safe-area-inset-top)) 20px max(28px, env(safe-area-inset-bottom));
   background:
@@ -379,6 +381,9 @@
 }
 
 .folk-quiz .txq-form {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
   width: min(100%, 420px);
   margin: 0 auto;
 }
@@ -419,11 +424,53 @@
 }
 
 .folk-quiz .txq-card {
-  padding: 18px 16px 16px;
+  padding: 16px;
   background: #fff;
   border: 1px solid #e1e6ee;
   border-radius: 16px;
   box-shadow: 0 1px 2px rgba(14, 26, 43, 0.04), 0 12px 32px -20px rgba(14, 26, 43, 0.35);
+}
+
+.folk-quiz .txq-user-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  background: #f4f7fb;
+  border: 1px solid #dbe4f0;
+  border-radius: 10px;
+}
+
+.folk-quiz .txq-user-bar > div {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.folk-quiz .txq-user-bar b {
+  font-size: 14px;
+  color: #0e1a2b;
+}
+
+.folk-quiz .txq-user-bar span {
+  font-size: 12px;
+  color: #5c6570;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.folk-quiz .txq-switch-btn {
+  flex: none;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid #c9d2df;
+  border-radius: 8px;
+  background: #fff;
+  color: #134b8a;
+  font-size: 12px;
+  font-weight: 600;
 }
 
 .folk-quiz .txq-fields {
@@ -472,8 +519,8 @@
 }
 
 .folk-quiz .txq-group {
-  margin-top: 18px;
-  padding-top: 16px;
+  margin-top: 16px;
+  padding-top: 14px;
   border-top: 1px dashed #e1e6ee;
 }
 
@@ -604,20 +651,8 @@
 
 /* 布局修正：两套题库整行 + 底部操作条常驻 */
 
-.folk-quiz .txq-page {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-}
-
 .folk-quiz .txq-seg-item--wide {
   grid-column: 1 / -1;
-}
-
-.folk-quiz .txq-form {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
 }
 
 .folk-quiz .txq-cta-bar {
@@ -628,13 +663,119 @@
   background: linear-gradient(to top, #f4f6f9 72%, rgba(244, 246, 249, 0.96) 84%, rgba(244, 246, 249, 0));
 }
 
-.folk-quiz .txq-card {
-  padding: 16px;
+/* 选项单选/多选徽标与模拟考双按钮操作条 */
+
+.folk-quiz .txq-option-body {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 10px;
 }
 
-.folk-quiz .txq-group {
+.folk-quiz .txq-option-mark {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin-top: 1px;
+  font-style: normal;
+  font-size: 12px;
+  font-weight: 700;
+  color: #46536b;
+  border: 1px solid #c9d2df;
+  background: #f8fafc;
+}
+
+.folk-quiz .txq-option-mark.is-single {
+  border-radius: 999px;
+}
+
+.folk-quiz .txq-option-mark.is-multi {
+  border-radius: 5px;
+}
+
+.folk-quiz .option.selected .txq-option-mark {
+  border-color: #134b8a;
+  background: #134b8a;
+  color: #fff;
+}
+
+.folk-quiz .option.is-correct .txq-option-mark {
+  border-color: #0d7450;
+  background: #0d7450;
+  color: #fff;
+}
+
+.folk-quiz .option.is-wrong .txq-option-mark {
+  border-color: #ad2f28;
+  background: #ad2f28;
+  color: #fff;
+}
+
+.folk-quiz .txq-confirm-btn {
+  margin-top: 14px;
+}
+
+.folk-quiz .txq-nav-actions {
+  display: grid;
+  grid-template-columns: 1fr 1.6fr;
+  gap: 10px;
   margin-top: 16px;
-  padding-top: 14px;
+}
+
+.folk-quiz .txq-nav-actions .primary,
+.folk-quiz .txq-nav-actions .secondary {
+  margin-top: 0;
+}
+
+.folk-quiz .tax-sync-badge {
+  display: inline-block;
+  margin-top: 2px;
+  padding: 0 !important;
+  background: none !important;
+  border-radius: 0 !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+}
+
+.folk-quiz .tax-sync-badge.is-saving {
+  color: #5c6570 !important;
+}
+
+.folk-quiz .tax-sync-badge.is-saved {
+  color: #0d7450 !important;
+}
+
+.folk-quiz .tax-sync-badge.is-error {
+  color: #ad2f28 !important;
+}
+
+.folk-quiz .tax-retry-sync {
+  margin-top: 10px;
+}
+
+/* 台账鉴权门禁卡片 */
+
+.folk-quiz .tax-ledger-auth {
+  width: min(100%, 400px);
+  margin: 0 auto;
+  padding: 24px 20px;
+  background: #fff;
+  border: 1px solid #e1e6ee;
+  border-radius: 16px;
+  box-shadow: 0 1px 2px rgba(14, 26, 43, 0.04), 0 12px 32px -20px rgba(14, 26, 43, 0.35);
+}
+
+.folk-quiz .tax-ledger-auth h1 {
+  font-size: 20px;
+  margin-bottom: 6px;
+}
+
+.folk-quiz .tax-ledger-auth p {
+  font-size: 13px;
+  color: #5c6570;
+  line-height: 1.6;
+  margin-bottom: 16px;
 }
 
 @media (max-height: 700px) {

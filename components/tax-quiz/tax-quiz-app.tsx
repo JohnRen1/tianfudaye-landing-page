@@ -1,14 +1,16 @@
 "use client";
 
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { Answers, Attempt, Bank, Question } from "@/lib/tax-quiz/types";
+import { PASS_SCORE, type Answers, type Attempt, type Bank, type Mode, type Question, type TaxQuizUser } from "@/lib/tax-quiz/types";
 import {
+  buildMock,
   buildPractice,
   formatClock,
   formatMinutes,
   grade,
   isCorrect,
   isMulti,
+  maskPhone,
   optionLetter,
   percent,
   readLocal,
@@ -22,12 +24,15 @@ const TITLE = "税务师刷题台";
 const SIZES = [20, 50, "all"] as const;
 
 type Screen = "intro" | "quiz" | "result";
-type Mode = "practice" | "mock";
 type BankState = { status: "loading" } | { status: "error"; message: string } | { status: "ready"; bank: Bank };
+type SyncState = "saving" | "saved" | "error";
+
 type Result = {
   attempt: Attempt;
   answers: Answers;
   questions: Question[];
+  syncState: SyncState;
+  syncMessage?: string;
 };
 
 function Chevron() {
@@ -47,15 +52,15 @@ function Trophy() {
   );
 }
 
-function validPhone(phone: string) {
-  return /^1[3-9]\d{9}$/.test(phone);
-}
-
-function maskPhone(phone: string) {
-  return phone.replace(/(\d{3})\d{4}(\d{4})/, "$1****$2");
-}
-
-function ResultScreen({ result, onAgain }: { result: Result; onAgain: () => void }) {
+function ResultScreen({
+  result,
+  onAgain,
+  onRetrySync,
+}: {
+  result: Result;
+  onAgain: () => void;
+  onRetrySync: () => void;
+}) {
   const [filter, setFilter] = useState<"wrong" | "all">(
     result.attempt.wrong + result.attempt.unanswered > 0 ? "wrong" : "all",
   );
@@ -70,8 +75,14 @@ function ResultScreen({ result, onAgain }: { result: Result; onAgain: () => void
     return filter === "wrong" ? reviewed.filter((item) => !item.ok) : reviewed;
   }, [filter, result.answers, result.questions]);
 
+  const passed = attempt.score >= PASS_SCORE;
+  const stampTone = attempt.score >= 80 ? "is-good" : passed ? "is-mid" : "is-low";
   const note =
-    attempt.score >= 84 ? "超过合格参考线" : attempt.score >= 60 ? "接近合格线，重点补错题" : "距离合格线还有距离";
+    attempt.score >= 80
+      ? "高分通过合格线"
+      : passed
+        ? "已达 60 分合格线，可继续巩固错题"
+        : "未达 60 分合格线，建议重点复盘错题";
 
   return (
     <main id="main" className="quiz-page finish">
@@ -83,15 +94,28 @@ function ResultScreen({ result, onAgain }: { result: Result; onAgain: () => void
         </div>
 
         <section className="rank-card tax-stamp-card">
-          <div className={`tax-stamp ${attempt.score >= 84 ? "is-good" : attempt.score >= 60 ? "is-mid" : "is-low"}`}>
+          <div className={`tax-stamp ${stampTone}`}>
             <span className="tax-stamp-score">{attempt.score}</span>
             <span className="tax-stamp-unit">分</span>
           </div>
           <div className="tax-stamp-note">
             <b>{note}</b>
             <span className="tax-stamp-scope">{attempt.scope}</span>
+            <span className={`tax-sync-badge is-${result.syncState}`}>
+              {result.syncState === "saving"
+                ? "正在同步成绩到云端台账…"
+                : result.syncState === "saved"
+                  ? "成绩已同步到云端台账"
+                  : result.syncMessage || "云端同步失败，已暂存本机"}
+            </span>
           </div>
         </section>
+
+        {result.syncState === "error" && (
+          <button className="secondary tax-retry-sync" type="button" onClick={onRetrySync}>
+            重新同步到云端台账
+          </button>
+        )}
 
         <div className="stat-grid">
           <div><span>答对题数</span><b className="good">{attempt.correct} / {attempt.total}</b></div>
@@ -101,7 +125,7 @@ function ResultScreen({ result, onAgain }: { result: Result; onAgain: () => void
         </div>
 
         <p className="formula">
-          正确率 {percent(attempt.correct, attempt.total)}% · 真实考试每科 140 分、84 分合格，本站按百分比折算
+          正确率 {percent(attempt.correct, attempt.total)}% · 100 分制 {PASS_SCORE} 分合格（对应真实考试 140 分制 84 分合格）
         </p>
 
         <section className="tax-review">
@@ -155,8 +179,11 @@ function ResultScreen({ result, onAgain }: { result: Result; onAgain: () => void
 
 export function TaxQuizApp() {
   const [screen, setScreen] = useState<Screen>("intro");
-  const [name, setName] = useState("");
-  const [phone, setPhone] = useState("");
+  const [user, setUser] = useState<TaxQuizUser | null>(null);
+  const [sessionChecked, setSessionChecked] = useState(false);
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [authBusy, setAuthBusy] = useState(false);
   const [error, setError] = useState("");
   const [state, setState] = useState<BankState>({ status: "loading" });
   const [scope, setScope] = useState<string>("all");
@@ -172,9 +199,8 @@ export function TaxQuizApp() {
   const startedAtRef = useRef(0);
   const answersRef = useRef<Answers>({});
   const finishingRef = useRef(false);
-  const submitRef = useRef<(elapsed: number) => void>(() => {});
-  const nameRef = useRef<HTMLInputElement>(null);
-  const phoneRef = useRef<HTMLInputElement>(null);
+  const usernameRef = useRef<HTMLInputElement>(null);
+  const passwordRef = useRef<HTMLInputElement>(null);
 
   answersRef.current = answers;
   const questions = questionsRef.current;
@@ -202,8 +228,28 @@ export function TaxQuizApp() {
   }, []);
 
   useEffect(() => {
-    const name = readLocal().prefs.name;
-    if (name) setName(name);
+    const savedUsername = readLocal().prefs.username;
+    if (savedUsername) setUsername(savedUsername);
+
+    let active = true;
+    fetch("/api/tax-quiz/session", { cache: "no-store" })
+      .then((response) => response.json() as Promise<{ ok: boolean; user?: TaxQuizUser | null }>)
+      .then((payload) => {
+        if (!active) return;
+        if (payload.ok && payload.user) {
+          setUser(payload.user);
+          setUsername(payload.user.username);
+        }
+      })
+      .catch(() => {
+        // 忽略会话探活失败，保持未登录表单
+      })
+      .finally(() => {
+        if (active) setSessionChecked(true);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   useEffect(() => {
@@ -242,41 +288,151 @@ export function TaxQuizApp() {
     return state.bank.questions.filter((q) => (bankFilter ? q.bank === bankFilter : true)).length;
   }, [scope, state]);
 
-  function start(event: FormEvent) {
-    event.preventDefault();
-    if (state.status !== "ready") return;
-    if (!name.trim()) {
-      setError("请填写姓名");
-      nameRef.current?.focus();
-      return;
+  function handleModeChange(nextMode: Mode) {
+    setMode(nextMode);
+    // 练习默认 20 题，模拟考默认 50 题
+    setSize(nextMode === "mock" ? 50 : 20);
+  }
+
+  async function logout() {
+    try {
+      await fetch("/api/tax-quiz/session", { method: "DELETE" });
+    } catch {
+      // ignore
     }
-    if (!validPhone(phone)) {
-      setError("请输入有效的 11 位手机号");
-      phoneRef.current?.focus();
-      return;
+    setUser(null);
+    setPassword("");
+    setError("");
+  }
+
+  const persistAttemptToCloud = useCallback(async (attempt: Attempt) => {
+    setResult((prev) => (prev ? { ...prev, syncState: "saving", syncMessage: undefined } : prev));
+    try {
+      const response = await fetch("/api/tax-quiz/attempts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          mode: attempt.mode,
+          bankScope: attempt.bankScope ?? "all",
+          subject: attempt.subject,
+          scope: attempt.scope,
+          total: attempt.total,
+          correct: attempt.correct,
+          wrong: attempt.wrong,
+          unanswered: attempt.unanswered,
+          score: attempt.score,
+          durationSeconds: attempt.durationSeconds,
+          byType: attempt.byType ?? [],
+        }),
+      });
+      const payload = (await response.json()) as { ok: boolean; attempt?: Attempt; message?: string };
+      if (!response.ok || !payload.ok) {
+        setResult((prev) =>
+          prev
+            ? {
+                ...prev,
+                syncState: "error",
+                syncMessage: payload.message || `云端同步失败（HTTP ${response.status}）`,
+              }
+            : prev,
+        );
+        return;
+      }
+      const savedAttempt = payload.attempt ?? attempt;
+      setResult((prev) =>
+        prev
+          ? {
+              ...prev,
+              attempt: savedAttempt,
+              syncState: "saved",
+              syncMessage: undefined,
+            }
+          : prev,
+      );
+    } catch {
+      setResult((prev) =>
+        prev
+          ? {
+              ...prev,
+              syncState: "error",
+              syncMessage: "网络异常，未能同步到云端台账",
+            }
+          : prev,
+      );
+    }
+  }, []);
+
+  async function start(event: FormEvent) {
+    event.preventDefault();
+    if (state.status !== "ready" || authBusy) return;
+
+    let activeUser = user;
+    if (!activeUser) {
+      const trimmedUsername = username.trim();
+      if (!trimmedUsername) {
+        setError("请填写内部账号");
+        usernameRef.current?.focus();
+        return;
+      }
+      if (password.length < 4) {
+        setError("请填写登录密码");
+        passwordRef.current?.focus();
+        return;
+      }
+
+      setAuthBusy(true);
+      setError("");
+      try {
+        const response = await fetch("/api/tax-quiz/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ username: trimmedUsername, password }),
+        });
+        const payload = (await response.json()) as { ok: boolean; user?: TaxQuizUser; message?: string };
+        if (!response.ok || !payload.ok || !payload.user) {
+          setError(payload.message ?? "账号或密码不正确");
+          return;
+        }
+        activeUser = payload.user;
+        setUser(payload.user);
+        setPassword("");
+      } catch {
+        setError("网络异常，登录校验失败，请稍后重试");
+        return;
+      } finally {
+        setAuthBusy(false);
+      }
     }
 
     updateLocal((data) => {
-      data.prefs.name = name.trim().slice(0, 20);
+      data.prefs.username = activeUser.username;
+      data.prefs.name = activeUser.name;
     });
 
-    const picked = buildPractice(
-      state.bank,
-      {
-        banks: scope === "all" ? state.bank.banks.map((item) => item.name) : [scope],
-        subject: "all",
-        chapterNos: [],
-        types: ["单选", "多选", "计算", "综合"],
-        size: "all",
-        shuffle: true,
-      },
-    );
-    const chosen = size === "all" ? picked : picked.slice(0, Math.min(size, picked.length));
+    const selectedBanks = scope === "all" ? state.bank.banks.map((item) => item.name) : [scope];
+    const allSubjects = subjectOptions.map((item) => item.label);
+
+    const chosen =
+      mode === "mock"
+        ? buildMock(state.bank, {
+            banks: selectedBanks,
+            subjects: allSubjects,
+            size: size === "all" ? scopeCount : size,
+          })
+        : buildPractice(state.bank, {
+            banks: selectedBanks,
+            subject: "all",
+            chapterNos: [],
+            types: ["单选", "多选", "计算", "综合"],
+            size,
+            shuffle: true,
+          });
 
     if (chosen.length === 0) {
       setError("这个范围内没有题目");
       return;
     }
+
     questionsRef.current = chosen;
     setError("");
     setAnswers({});
@@ -294,31 +450,36 @@ export function TaxQuizApp() {
     (elapsed: number) => {
       if (finishingRef.current) return;
       finishingRef.current = true;
-      const questions = questionsRef.current;
-      const answers = answersRef.current;
-      const graded = grade(questions, answers, elapsed);
+      const currentQuestions = questionsRef.current;
+      const currentAnswers = answersRef.current;
+      const graded = grade(currentQuestions, currentAnswers, elapsed);
       const attempt: Attempt = {
         id: crypto.randomUUID(),
         mode,
-        name: name.trim() || "匿名考生",
+        userId: user?.userId,
+        username: user?.username,
+        name: user?.name || "内部学员",
+        phone: user?.phone,
+        bankScope: scope,
         subject: scope === "all" ? "两套题库" : scope,
-        scope: `${scope === "all" ? "两套题库" : scope} · ${questions.length} 题`,
+        scope: `${scope === "all" ? "两套题库" : scope} · ${currentQuestions.length} 题`,
         total: graded.total,
         correct: graded.correct,
         wrong: graded.wrong,
         unanswered: graded.unanswered,
         score: graded.score,
+        passed: graded.score >= PASS_SCORE,
         durationSeconds: Math.round(elapsed),
         submittedAt: new Date().toISOString(),
         byType: graded.byType,
       };
       saveAttempt(attempt);
-      setResult({ attempt, answers, questions });
+      setResult({ attempt, answers: currentAnswers, questions: currentQuestions, syncState: "saving" });
       setScreen("result");
+      void persistAttemptToCloud(attempt);
     },
-    [mode, name, scope],
+    [mode, persistAttemptToCloud, scope, user],
   );
-  submitRef.current = submit;
 
   function toggle(letter: string) {
     if (!current) return;
@@ -352,9 +513,22 @@ export function TaxQuizApp() {
     setRevealed(true);
   }
 
+  function prev() {
+    if (mode !== "mock" || index === 0) return;
+    setIndex((value) => value - 1);
+    setDraft([]);
+    setRevealed(false);
+  }
+
   function next() {
     if (mode === "practice" && !answered) return;
     if (index === questions.length - 1) {
+      if (mode === "mock") {
+        const unansweredCount = questions.filter((q) => (answersRef.current[q.id]?.length ?? 0) === 0).length;
+        if (unansweredCount > 0 && !window.confirm(`还有 ${unansweredCount} 题未作答，确定现在交卷吗？`)) {
+          return;
+        }
+      }
       submit(seconds);
       return;
     }
@@ -374,13 +548,10 @@ export function TaxQuizApp() {
   }
 
   const shown = draft.length > 0 ? draft : (current ? answers[current.id] ?? [] : []);
-  const correctNow = current ? isCorrect(current, showsValue()) : false;
+  const currentAnswersList = current ? answers[current.id] ?? [] : [];
+  const correctNow = current ? isCorrect(current, currentAnswersList) : false;
 
-  function showsValue() {
-    return current ? answers[current.id] ?? [] : [];
-  }
-
-  if (state.status === "loading") {
+  if (state.status === "loading" || !sessionChecked) {
     return (
       <div className="folk-quiz">
         <main className="login-page">
@@ -410,47 +581,60 @@ export function TaxQuizApp() {
 
       {screen === "intro" && (
         <main id="main" className="login-page txq-page">
-          <form className="txq-form" onSubmit={start}>
+          <form className="txq-form" onSubmit={(event) => void start(event)}>
             <header className="txq-brand">
               <span className="txq-mark" aria-hidden="true">税</span>
               <div className="txq-brand-text">
                 <h1>{TITLE}</h1>
-                <p>2026 版 · 两套题库 · {state.bank.total} 道客观题</p>
+                <p>2026 版 · 内部专属 · {state.bank.total} 道客观题</p>
               </div>
             </header>
 
             <section className="txq-card">
-              <div className="txq-fields">
-                <label className="txq-field">
-                  <span>姓名</span>
-                  <input
-                    ref={nameRef}
-                    value={name}
-                    onChange={(event) => setName(event.target.value)}
-                    name="name"
-                    placeholder="填写姓名"
-                    autoComplete="name"
-                    maxLength={20}
-                    aria-invalid={error === "请填写姓名"}
-                  />
-                </label>
-                <label className="txq-field">
-                  <span>手机号</span>
-                  <input
-                    ref={phoneRef}
-                    value={phone}
-                    onChange={(event) => setPhone(event.target.value.replace(/\D/g, "").slice(0, 11))}
-                    type="tel"
-                    name="phone"
-                    inputMode="numeric"
-                    maxLength={11}
-                    placeholder="11 位手机号"
-                    autoComplete="tel"
-                    spellCheck={false}
-                    aria-invalid={error.startsWith("请输入有效")}
-                  />
-                </label>
-              </div>
+              {user ? (
+                <div className="txq-user-bar">
+                  <div>
+                    <b>{user.name}</b>
+                    <span>
+                      {user.username}
+                      {user.phone ? ` · ${maskPhone(user.phone)}` : ""}
+                    </span>
+                  </div>
+                  <button type="button" className="txq-switch-btn" onClick={() => void logout()}>
+                    切换账号
+                  </button>
+                </div>
+              ) : (
+                <div className="txq-fields">
+                  <label className="txq-field">
+                    <span>内部账号</span>
+                    <input
+                      ref={usernameRef}
+                      value={username}
+                      onChange={(event) => setUsername(event.target.value)}
+                      name="username"
+                      placeholder="使用数据中台 / 每日一练账号"
+                      autoComplete="username"
+                      maxLength={100}
+                      aria-invalid={error === "请填写内部账号"}
+                    />
+                  </label>
+                  <label className="txq-field">
+                    <span>密码</span>
+                    <input
+                      ref={passwordRef}
+                      value={password}
+                      onChange={(event) => setPassword(event.target.value)}
+                      type="password"
+                      name="password"
+                      placeholder="输入登录密码"
+                      autoComplete="current-password"
+                      maxLength={256}
+                      aria-invalid={error === "请填写登录密码"}
+                    />
+                  </label>
+                </div>
+              )}
 
               <div className="txq-group">
                 <div className="txq-group-head">
@@ -497,20 +681,20 @@ export function TaxQuizApp() {
                     role="radio"
                     aria-checked={mode === "practice"}
                     className="txq-seg-item"
-                    onClick={() => setMode("practice")}
+                    onClick={() => handleModeChange("practice")}
                   >
                     <b>练习</b>
-                    <i>答完即看解析</i>
+                    <i>默认 20 题 · 答完即看解析</i>
                   </button>
                   <button
                     type="button"
                     role="radio"
                     aria-checked={mode === "mock"}
                     className="txq-seg-item"
-                    onClick={() => setMode("mock")}
+                    onClick={() => handleModeChange("mock")}
                   >
                     <b>模拟考</b>
-                    <i>交卷后统一判分</i>
+                    <i>默认 50 题 · 按真题配比组卷</i>
                   </button>
                 </div>
               </div>
@@ -518,7 +702,7 @@ export function TaxQuizApp() {
               <div className="txq-group">
                 <div className="txq-group-head">
                   <h2>本次题量</h2>
-                  <span>不限时</span>
+                  <span>不限时 · 60 分合格</span>
                 </div>
                 <div className="txq-seg txq-seg-3" role="radiogroup" aria-label="本次题量">
                   {SIZES.map((value) => (
@@ -540,8 +724,10 @@ export function TaxQuizApp() {
             {error && <p className="error" role="alert">{error}</p>}
 
             <div className="txq-cta-bar">
-              <button className="txq-cta" type="submit">开始答题</button>
-              <p className="txq-foot">按自己的节奏答 · 答完自动记录成绩与用时</p>
+              <button className="txq-cta" type="submit" disabled={authBusy}>
+                {authBusy ? "正在校验账号…" : "开始答题"}
+              </button>
+              <p className="txq-foot">仅限内部名单账号使用 · 交卷自动同步成绩至云端台账</p>
             </div>
           </form>
         </main>
@@ -564,7 +750,7 @@ export function TaxQuizApp() {
             <section className="sheet">
               <p className="kind">
                 {current.type}
-                {isMulti(current) && current.type !== "多选" ? " · 不定项" : ""}
+                {isMulti(current) ? " · 多选" : " · 单选"}
                 {current.material ? " · 含共用材料" : ""}
               </p>
               {current.material && (
@@ -579,9 +765,10 @@ export function TaxQuizApp() {
                 {current.options.map((option, optionIndex) => {
                   const letter = optionLetter(optionIndex);
                   const picked = shown.includes(letter);
+                  const multi = isMulti(current);
                   const revealThis = mode === "practice" && revealed;
                   const isAnswer = current.answer.includes(letter);
-                  const state = revealThis
+                  const optionState = revealThis
                     ? isAnswer
                       ? "is-correct"
                       : picked
@@ -594,13 +781,16 @@ export function TaxQuizApp() {
                     <button
                       key={letter}
                       type="button"
-                      className={`option ${state}`}
+                      className={`option ${optionState}`}
                       onClick={() => toggle(letter)}
                       disabled={mode === "practice" && revealed}
                       aria-pressed={picked}
                     >
-                      <span>
-                        {isMulti(current) ? `${letter} ${option}` : `${letter} ${option}`}
+                      <span className="txq-option-body">
+                        <i className={`txq-option-mark ${multi ? "is-multi" : "is-single"}`} aria-hidden="true">
+                          {letter}
+                        </i>
+                        <span>{option}</span>
                       </span>
                     </button>
                   );
@@ -608,11 +798,14 @@ export function TaxQuizApp() {
               </div>
 
               {mode === "practice" && isMulti(current) && !revealed && (
-                <div className="blank-actions">
-                  <button className="primary" type="button" onClick={confirmDraft} disabled={draft.length === 0}>
-                    确定答案
-                  </button>
-                </div>
+                <button
+                  className="primary txq-confirm-btn"
+                  type="button"
+                  onClick={confirmDraft}
+                  disabled={draft.length === 0}
+                >
+                  确定答案
+                </button>
               )}
 
               {mode === "practice" && revealed && (
@@ -626,9 +819,20 @@ export function TaxQuizApp() {
                 </section>
               )}
 
-                      <button className="primary" type="button" onClick={next} disabled={mode === "practice" && !revealed}>
-                {index === questions.length - 1 ? "交卷" : "下一题"}
-              </button>
+              {mode === "mock" ? (
+                <div className="txq-nav-actions">
+                  <button className="secondary" type="button" onClick={prev} disabled={index === 0}>
+                    上一题
+                  </button>
+                  <button className="primary" type="button" onClick={next}>
+                    {index === questions.length - 1 ? "交卷" : "下一题"}
+                  </button>
+                </div>
+              ) : (
+                <button className="primary" type="button" onClick={next} disabled={!revealed}>
+                  {index === questions.length - 1 ? "交卷" : "下一题"}
+                </button>
+              )}
             </section>
           </div>
         </main>
@@ -637,6 +841,7 @@ export function TaxQuizApp() {
       {screen === "result" && result && (
         <ResultScreen
           result={result}
+          onRetrySync={() => void persistAttemptToCloud(result.attempt)}
           onAgain={() => {
             setScreen("intro");
             setResult(null);
