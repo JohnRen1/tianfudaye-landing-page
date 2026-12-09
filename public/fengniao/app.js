@@ -325,6 +325,8 @@ function applyViewState() {
   if (meta) meta.setAttribute('content', theme);
   const cap = document.getElementById('ios-status-cap');
   if (cap) cap.style.backgroundColor = theme;
+  const wmTrace = document.getElementById('app-wm-trace');
+  if (wmTrace) wmTrace.style.display = top === 'hall' || top === 'orders' ? 'block' : 'none';
   if (window.innerWidth < 640) {
     document.documentElement.style.backgroundColor = '#f5f6f8';
     document.body.style.backgroundColor = '#f5f6f8';
@@ -394,7 +396,26 @@ function openScanBindSheet() {
   `);
 }
 
+function updateWatermark() {
+  const wm = document.getElementById('app-watermark');
+  const trace = document.getElementById('app-wm-trace');
+  const riderName = (state.rider && state.rider.name) || '李佳琦';
+  const riderId = '1035540162';
+  const label = `${riderName} ID${riderId}`;
+  if (wm) {
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="140"><g transform="rotate(-24 120 70)" fill="rgba(0,0,0,0.036)" font-family="-apple-system,PingFang SC,sans-serif" font-size="12.5" font-weight="400"><text x="14" y="42">${label}</text><text x="134" y="112">${label}</text></g></svg>`;
+    wm.style.backgroundImage = `url("data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}")`;
+  }
+  if (trace) {
+    const now = new Date();
+    const pad = (n) => String(n).padStart(2, '0');
+    const ts = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
+    trace.textContent = `${riderId}${ts}${ts}2108`;
+  }
+}
+
 function renderAll() {
+  updateWatermark();
   const r = state.rider;
   document.getElementById('w-name').textContent = r.name;
   document.getElementById('w-rank').textContent = r.rank;
