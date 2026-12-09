@@ -1,6 +1,6 @@
 :root {
   --k-hero: 8px;
-  --k-stats: -138px;
+  --k-stats: -132px;
   --k-mid: -10px;
   --k-grid: 3px;
 }
@@ -4152,7 +4152,7 @@ body {
 }
 
 .ms-sec {
-  padding: 13px 0 15px;
+  padding: 16px 0 17px;
   border-bottom: none;
 }
 
@@ -4322,7 +4322,7 @@ body {
 
 .rk-hero-main {
   position: relative;
-  padding: 4px 16px 20px 22px;
+  padding: 5px 16px 23px 22px;
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
