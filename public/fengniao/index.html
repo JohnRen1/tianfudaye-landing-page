@@ -81,7 +81,7 @@
                   <circle cx="15" cy="9" r="3.5" fill="#F8C95A"/>
                   <path d="M7.5 18h9.2a3.3 3.3 0 0 0 .3-6.58A4.8 4.8 0 0 0 7.7 10a3.8 3.8 0 0 0-.2 8Z" fill="#DCE6F5"/>
                 </svg>
-                <span id="w-weather">多云日间·0°</span>
+                <span id="w-weather">阴·-4°</span>
               </div>
               <button class="nav-btn" onclick="go('settings')" aria-label="设置与演示数据" style="min-width:34px;padding:0 2px;">
                 <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -151,15 +151,15 @@
         <div class="mid-strip">
           <div class="act-scroll-card">
             <div class="act-item" onclick="openPage('act-run')">
-              <img class="act-ico" src="./assets/orig/act-run.png" alt="跑单活动" style="width:46px;height:46px;border-radius:50%;">
+              <img class="act-ico" src="./assets/orig/act-run.png" alt="跑单活动" style="width:58px;height:58px;border-radius:50%;">
               <span class="act-lbl">跑单活动</span>
             </div>
             <div class="act-item" onclick="openPage('act-invite')">
-              <img class="act-ico" src="./assets/orig/act-invite.png" alt="邀请奖励" style="width:46px;height:46px;border-radius:50%;">
+              <img class="act-ico" src="./assets/orig/act-invite.png" alt="邀请奖励" style="width:58px;height:58px;border-radius:50%;">
               <span class="act-lbl">邀请奖励</span>
             </div>
             <div class="act-item" onclick="openPage('act-idle')">
-              <img class="act-ico" src="./assets/orig/act-invite.png" alt="闲时任务" style="width:46px;height:46px;border-radius:50%;filter:hue-rotate(15deg);">
+              <img class="act-ico" src="./assets/orig/act-invite.png" alt="闲时任务" style="width:58px;height:58px;border-radius:50%;filter:hue-rotate(15deg);">
               <span class="act-lbl">闲时任务</span>
             </div>
           </div>
@@ -179,8 +179,8 @@
               </div>
             </div>
             <div class="signin-dots" id="signin-dots">
-              <i class="white" onclick="event.stopPropagation();setBannerSlide(0)"></i>
-              <i class="on" onclick="event.stopPropagation();setBannerSlide(1)"></i>
+              <i class="on" onclick="event.stopPropagation();setBannerSlide(0)"></i>
+              <i class="white" onclick="event.stopPropagation();setBannerSlide(1)"></i>
             </div>
           </div>
         </div>
@@ -190,17 +190,17 @@
           <div class="mini-cat" onclick="openPage('mall')">
             <div class="mini-cat-title">商城</div>
             <div class="mini-cat-sub">热甲暖冬</div>
-            <img class="mini-cat-img" src="./assets/orig/cat-mall.png" alt="商城" style="width:42px;height:42px;right:0;bottom:0;">
+            <img class="mini-cat-img" src="./assets/orig/cat-mall.png" alt="商城" style="width:56px;height:56px;right:-6px;bottom:-6px;">
           </div>
           <div class="mini-cat" onclick="openPage('care')">
             <div class="mini-cat-title">关怀</div>
             <div class="mini-cat-sub">连签抽电动</div>
-            <img class="mini-cat-img" src="./assets/orig/cat-care.png" alt="关怀" style="width:44px;height:42px;right:0;bottom:0;">
+            <img class="mini-cat-img" src="./assets/orig/cat-care.png" alt="关怀" style="width:58px;height:56px;right:-6px;bottom:-6px;">
           </div>
           <div class="mini-cat" onclick="openPage('learn')">
             <div class="mini-cat-title">学习</div>
             <div class="mini-cat-sub">干货随身学</div>
-            <img class="mini-cat-img" src="./assets/orig/cat-learn.png" alt="学习" style="width:42px;height:42px;right:0;bottom:0;">
+            <img class="mini-cat-img" src="./assets/orig/cat-learn.png" alt="学习" style="width:56px;height:56px;right:-6px;bottom:-6px;">
           </div>
         </div>
 
@@ -448,10 +448,7 @@
         <div class="hv2-top">
           <div class="hv2-top-left">
             <button class="hv2-circle-btn" onclick="go('work')" aria-label="个人工作台">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="12" cy="8.2" r="3.6"/>
-                <path d="M5.2 19.4c.5-3.5 3.2-5.8 6.8-5.8s6.3 2.3 6.8 5.8"/>
-              </svg>
+              <img class="hv2-ico" src="./assets/mist/mist_icon_header_mine_white_v1.webp" alt="">
             </button>
             <button class="hv2-status-pill" id="hall-status-btn" onclick="toggleStatusPopover(event)">
               <span class="hv2-status-ico" id="hall-status-ico">
@@ -470,18 +467,11 @@
               <span>小饿助手</span>
             </button>
             <button class="hv2-circle-btn hv2-bell-btn" onclick="openPage('messages')" aria-label="消息通知">
-              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M18 8a6 6 0 1 0-12 0c0 7-3 8.5-3 8.5h18s-3-1.5-3-8.5"/>
-                <path d="M13.73 20a2 2 0 0 1-3.46 0"/>
-              </svg>
-              <span class="hv2-badge">1</span>
+              <img class="hv2-ico" src="./assets/mist/mist_icon_header_message_white_v1.webp" alt="">
+              <span class="hv2-badge">26</span>
             </button>
             <button class="hv2-circle-btn" onclick="go('settings')" aria-label="更多设置">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
-                <circle cx="6" cy="12" r="1.7"/>
-                <circle cx="12" cy="12" r="1.7"/>
-                <circle cx="18" cy="12" r="1.7"/>
-              </svg>
+              <img class="hv2-ico" src="./assets/mist/mist_icon_header_more_white_v1.webp" alt="">
             </button>
           </div>
         </div>

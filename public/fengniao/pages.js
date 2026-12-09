@@ -92,20 +92,23 @@ function openPage(pageId, isBackNav) {
             <div class="pf-row" onclick="openPage('health-cert')">
               <span class="pf-label">健康证</span>
               <div class="pf-right">
-                <span class="pf-val">未上传</span>
+                <span class="pf-val">生效中</span>
                 ${pfArrow}
               </div>
             </div>
             <div class="pf-row" onclick="openPage('vehicle')">
               <span class="pf-label">交通工具</span>
               <div class="pf-right">
-                <span class="pf-val">未报备</span>
+                <span class="pf-val">生效中</span>
                 ${pfArrow}
               </div>
             </div>
             <div class="pf-row" onclick="openPage('mall')">
               <span class="pf-label">我的装备</span>
-              <div class="pf-right">${pfArrow}</div>
+              <div class="pf-right">
+                <span class="pf-val">生效中</span>
+                ${pfArrow}
+              </div>
             </div>
           </div>
 
@@ -693,14 +696,16 @@ function openParsedModule(id) {
 const SCH_YEAR = 2026;
 let schExpanded = false;
 let schMonth = 12;       // Default 2026年12月 (supports 1..12)
-let schSelectedDay = 8;  // Default 2026-12-08
+let schSelectedDay = 9;  // Default 2026-12-09（真机：今日选中，蓝底显示「今」）
+const SCH_TODAY_DAY = 9;  // 演示：把 12/9 当作今天
 
+// 时段顺序/目标值与真机一致（录像 00:44 排班出勤数据）
 const SCH_SHIFTS_TEMPLATE = [
+  { name: '早餐2', time: '08:00~10:30', targetTime: '1时30分', targetOrders: '2单', okH: 1, okM: 50, okO: 2, okCarryH: 0, okCarryM: 0 },
   { name: '午高峰', time: '10:30~13:30', targetTime: '2时0分', targetOrders: '5单', okH: 2, okM: 45, okO: 11, okCarryH: 1, okCarryM: 52 },
   { name: '下午茶1', time: '13:30~15:30', targetTime: '1时30分', targetOrders: '2单', okH: 1, okM: 50, okO: 6, okCarryH: 1, okCarryM: 12 },
-  { name: '晚高峰', time: '17:30~20:00', targetTime: '2时0分', targetOrders: '4单', okH: 2, okM: 25, okO: 10, okCarryH: 1, okCarryM: 48 },
-  { name: '夜宵1', time: '20:00~22:00', targetTime: '1时30分', targetOrders: '2单', okH: 1, okM: 45, okO: 5, okCarryH: 1, okCarryM: 5 },
-  { name: '夜宵2', time: '22:00~00:00', targetTime: '1时30分', targetOrders: '2单', okH: 1, okM: 35, okO: 4, okCarryH: 0, okCarryM: 54 }
+  { name: '下午茶2', time: '15:30~17:30', targetTime: '1时30分', targetOrders: '2单', okH: 1, okM: 40, okO: 5, okCarryH: 1, okCarryM: 8 },
+  { name: '晚高峰', time: '17:30~20:00', targetTime: '2时0分', targetOrders: '4单', okH: 2, okM: 25, okO: 10, okCarryH: 1, okCarryM: 48 }
 ];
 
 // Rule:
@@ -710,8 +715,8 @@ const SCH_SHIFTS_TEMPLATE = [
 function getSchDayStatus(year, month, day) {
   if (year !== 2026) return 'none';
   const mmdd = month * 100 + day;
-  if (mmdd >= 101 && mmdd <= 1106) return 'ok';
-  if (mmdd >= 1107 && mmdd <= 1209) return 'miss';
+  // 真机：12/7 有出勤（绿勾），其余显示灰点；11:00 前的历史为已出勤
+  if (mmdd >= 101 && mmdd <= 1207) return 'ok';
   return 'none';
 }
 
@@ -742,7 +747,10 @@ function buildSchMonthCells(year, month) {
 }
 
 function schMarkSvg(status, selected, muted) {
-  if (status === 'none') return '';
+  if (status === 'none') {
+    const c = selected ? 'rgba(255,255,255,0.85)' : muted ? '#D8D8D8' : '#C7C7CC';
+    return `<span class="sch-dot" style="background:${c}"></span>`;
+  }
   if (status === 'miss') {
     const color = selected ? '#FFFFFF' : muted ? '#F2A3A3' : '#E64545';
     return `<svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7"/></svg>`;
@@ -779,7 +787,7 @@ function renderScheduleHtml() {
           : `onclick="showToast('${c.y}年${c.m}月${c.d}日 暂无排班数据')"`;
       return `
         <div class="${cls}" ${click}>
-          <div class="sch-day-num">${c.d}</div>
+          <div class="sch-day-num">${isSel && c.d === SCH_TODAY_DAY ? '今' : c.d}</div>
           <div class="sch-day-mark">${schMarkSvg(c.status, isSel, c.muted)}</div>
         </div>
       `;

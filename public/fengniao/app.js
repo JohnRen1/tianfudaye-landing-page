@@ -7,7 +7,7 @@ const DEFAULT_DATA = {
     rank: 'No.34',
     level: '14',
     tier: '九星王者',
-    weather: '多云日间·0°',
+    weather: '阴·-4°',
     todayOrders: 0,
     balance: '10.60',
     dispatchScore: 1414,
@@ -551,16 +551,19 @@ function renderHall() {
   const toolLabel = document.getElementById('hv2-tool-label');
   if (!el) return;
 
-  // Only show ▾ caret on 待抢单 when 待抢单 is active (matches real app)
+  // Only show ▾ caret on 待抢单 when online with active grab orders (never when offline/empty)
   const grabCaret = document.querySelector('.hv2-tab[data-tab="new"] .hv2-tab-caret');
-  if (grabCaret) grabCaret.style.display = currentHallTab === 'new' ? 'inline-block' : 'none';
+  if (grabCaret) grabCaret.style.display = 'none';
 
   const hs = state.hallSettings || { showNew: true, showPick: true, showDeliver: true };
   const tabAllowed =
     currentHallTab === 'new' ? hs.showNew : currentHallTab === 'pick' ? hs.showPick : hs.showDeliver;
   const rawList = (state.hallOrders && state.hallOrders[currentHallTab]) || [];
-  const list = tabAllowed ? rawList : [];
-  const hasNewOrders = Boolean(hs.showNew && state.hallOrders && state.hallOrders.new && state.hallOrders.new.length > 0);
+  // 真机行为：下线中不会派单，三个 tab 均为空态（录像 00:00–00:37 全程下线中 + 空态）
+  const list = isWorking && tabAllowed ? rawList : [];
+  const hasNewOrders = Boolean(
+    isWorking && hs.showNew && state.hallOrders && state.hallOrders.new && state.hallOrders.new.length > 0
+  );
 
   if (list.length > 0) {
     const btnLabel = currentHallTab === 'new' ? '抢单' : currentHallTab === 'pick' ? '确认取货' : '确认送达';
@@ -1264,7 +1267,7 @@ function initDraggableHelper() {
 }
 
 // Auto-rotating 2-slide promo banner on Workbench (电动车 <-> 肯德基套餐)
-let bannerSlideIdx = 1;
+let bannerSlideIdx = 0;
 let bannerTimer = null;
 
 function setBannerSlide(idx) {
@@ -1276,7 +1279,7 @@ function setBannerSlide(idx) {
 }
 
 function initBannerCarousel() {
-  setBannerSlide(1); // Start on KFC matching latest screenshot
+  setBannerSlide(0); // 真机默认展示「连签17天」这一屏
   if (bannerTimer) clearInterval(bannerTimer);
   bannerTimer = setInterval(() => {
     setBannerSlide((bannerSlideIdx + 1) % 2);
@@ -1289,6 +1292,13 @@ initDraggableHelper();
 initHallSwipeSheet();
 initBannerCarousel();
 const params = new URLSearchParams(location.search);
+// Screenshot/QA hook: emulate iPhone safe-area insets in desktop Chrome (?sat=47&sab=34)
+if (params.get('sat') !== null) {
+  document.documentElement.style.setProperty('--safe-top', params.get('sat') + 'px');
+}
+if (params.get('sab') !== null) {
+  document.documentElement.style.setProperty('--safe-bottom', params.get('sab') + 'px');
+}
 const initView = params.get('view');
 const initTab = params.get('tab');
 if (initTab && ['new', 'pick', 'deliver'].includes(initTab)) {
