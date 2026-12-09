@@ -527,7 +527,12 @@ function renderHall() {
   const mainBtn = document.getElementById('hv2-main-btn');
   const toolBadge = document.getElementById('hv2-tool-badge');
   const toolDot = document.getElementById('hv2-tool-dot');
+  const toolLabel = document.getElementById('hv2-tool-label');
   if (!el) return;
+
+  // Only show ▾ caret on 待抢单 when 待抢单 is active (matches real app)
+  const grabCaret = document.querySelector('.hv2-tab[data-tab="new"] .hv2-tab-caret');
+  if (grabCaret) grabCaret.style.display = currentHallTab === 'new' ? 'inline-block' : 'none';
 
   const hs = state.hallSettings || { showNew: true, showPick: true, showDeliver: true };
   const tabAllowed =
@@ -611,9 +616,11 @@ function renderHall() {
   }
 
   if (toolBadge && toolDot) {
-    const showBadge = hasNewOrders || currentHallTab === 'new';
+    const isGrabTab = currentHallTab === 'new';
+    const showBadge = isGrabTab && hasNewOrders;
     toolBadge.style.display = showBadge ? 'inline-block' : 'none';
-    toolDot.style.display = showBadge ? 'none' : 'block';
+    toolDot.style.display = 'none';
+    if (toolLabel) toolLabel.textContent = isGrabTab ? '跑单设置' : '运单排序';
   }
   if (mainBtn) {
     if (!isWorking && list.length > 0) {
