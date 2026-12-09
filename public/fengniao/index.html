@@ -11,7 +11,7 @@
   <meta name="apple-mobile-web-app-title" content="蜂鸟骑士">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="format-detection" content="telephone=no">
-  <meta name="theme-color" id="meta-theme-color" content="#2b1c12">
+  <meta name="theme-color" id="meta-theme-color" content="#242424">
 
   <link rel="manifest" href="./manifest.json">
   <link rel="apple-touch-icon" sizes="180x180" href="./assets/apple-touch-icon.png">
@@ -21,12 +21,55 @@
 <body>
   <div class="app-shell">
 
+    <!-- ==================== VIEW 0: 登录/待面谈首页 (已隐藏) ==================== -->
+    <section class="view view-onboarding" id="view-onboarding" style="display:none;">
+      <header class="ob-nav">
+        <button class="ob-user-btn" onclick="go('work')" aria-label="个人中心">
+          <svg width="21" height="21" viewBox="0 0 22 22" fill="none" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="6.2" r="4.1"/>
+            <path d="M2.6 20.2c.6-4.4 3.9-7.3 8.4-7.3s7.8 2.9 8.4 7.3"/>
+          </svg>
+        </button>
+      </header>
+
+      <div class="ob-body">
+        <div class="ob-card">
+          <div class="ob-card-top">
+            <div class="ob-title">报名成功，请耐心等待面谈邀约</div>
+            <div class="ob-sub">可先完成实名认证，加快入职流程</div>
+          </div>
+          <div class="ob-divider"></div>
+          <div class="ob-auth-row" onclick="showToast('实名认证已完成，面谈后可扫码绑定站点')">
+            <div class="ob-auth-left">
+              <div class="ob-auth-title">实名认证</div>
+              <div class="ob-auth-sub">完成认证后可扫码绑定站点</div>
+            </div>
+            <div class="ob-auth-status">已完成</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="ob-footer">
+        <div class="ob-footer-tip">面谈后可扫描站点二维码绑定</div>
+        <button class="ob-scan-btn" onclick="openScanBindSheet()">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 8V6a2 2 0 0 1 2-2h2"/>
+            <path d="M16 4h2a2 2 0 0 1 2 2v2"/>
+            <path d="M20 16v2a2 2 0 0 1-2 2h-2"/>
+            <path d="M8 20H6a2 2 0 0 1-2-2v-2"/>
+            <line x1="4" y1="12" x2="20" y2="12"/>
+          </svg>
+          <span>扫码绑定站点</span>
+        </button>
+      </div>
+    </section>
+
     <!-- ==================== VIEW 1: 工作台 ==================== -->
-    <section class="view view-work has-tabbar active" id="view-work">
+    <section class="view view-work" id="view-work">
       <div class="scroll-body">
         <div class="work-hero-bg">
           <div class="work-nav">
-            <button class="nav-btn" onclick="go('hall')" aria-label="接单大厅">
+            <button class="nav-btn" onclick="back()" aria-label="返回">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
             </button>
             <div class="work-nav-right">
@@ -35,7 +78,7 @@
                   <circle cx="15" cy="9" r="3.5" fill="#F8C95A"/>
                   <path d="M7.5 18h9.2a3.3 3.3 0 0 0 .3-6.58A4.8 4.8 0 0 0 7.7 10a3.8 3.8 0 0 0-.2 8Z" fill="#DCE6F5"/>
                 </svg>
-                <span id="w-weather">阴·0°</span>
+                <span id="w-weather">多云日间·0°</span>
               </div>
               <button class="nav-btn" onclick="go('settings')" aria-label="设置与演示数据" style="min-width:34px;padding:0 2px;">
                 <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -48,13 +91,13 @@
 
           <!-- Profile -->
           <div class="work-profile">
-            <div class="work-avatar" onclick="go('settings')" style="border:none;background:transparent;">
+            <div class="work-avatar" onclick="openPage('profile')" style="border:none;background:transparent;">
               <img src="./assets/orig/avatar.png" alt="头像">
             </div>
             <div>
               <div class="work-name" id="w-name">李佳琦</div>
               <div class="work-meta">
-                <span onclick="openPage('station-rank')">站点排名 <b id="w-rank" style="font-weight:500;">No.57</b> ›</span>
+                <span onclick="openPage('station-rank')">站点排名 <b id="w-rank" style="font-weight:500;">No.34</b> ›</span>
                 <span onclick="openPage('medals')">荣誉勋章 ›</span>
                 <span onclick="openPage('level')">等级 <b id="w-level" style="font-weight:500;">14</b> ›</span>
               </div>
@@ -63,9 +106,12 @@
 
           <!-- Nine-Star Rank Card -->
           <div class="rank-card" onclick="openRankSheet()">
-            <div class="rank-title" id="w-tier">九星王者</div>
+            <div class="rank-title-wrap">
+              <img class="rank-title-img" id="w-tier-img" src="./assets/orig/rank-title-9star.png" alt="九星王者">
+              <div class="rank-title" id="w-tier" style="display:none;">九星王者</div>
+            </div>
             <div class="rank-sub">服务分安全分加入段位评价 ›</div>
-            <img class="rank-helmet" src="./assets/orig/helmet.png" alt="王者头盔" style="width:102px;height:90px;top:-22px;right:12px;object-fit:contain;mix-blend-mode:lighten;">
+            <img class="rank-helmet" src="./assets/orig/helmet.png" alt="王者头盔">
           </div>
         </div>
 
@@ -73,13 +119,13 @@
         <div class="stats-card">
           <div class="stats-grid">
             <div class="stat-item" onclick="go('orders')">
-              <div class="stat-num" id="w-today-orders">34</div>
+              <div class="stat-num" id="w-today-orders">0</div>
               <div class="stat-label">今日完成</div>
               <div class="stat-link">我的订单 ›</div>
             </div>
             <div class="stat-item" onclick="go('wallet')">
-              <div class="stat-num" id="w-balance">9.10</div>
-              <div class="stat-label">钱包余额（元）</div>
+              <div class="stat-num" id="w-balance">10.60</div>
+              <div class="stat-label">钱包余额 (元)</div>
               <div class="stat-link">我的收入 ›</div>
             </div>
             <div class="stat-item" onclick="openPage('dispatch')">
@@ -115,13 +161,24 @@
             </div>
           </div>
 
-          <div class="signin-card" onclick="openPage('signin')">
-            <div>
-              <div class="signin-title">连签17天<br>即可抽电动车</div>
-              <div class="signin-sub" id="w-signin-sub">马上签到 ›</div>
-              <div class="signin-dots"><i class="on"></i><i></i><i></i></div>
+          <div class="signin-carousel" id="signin-carousel">
+            <div class="signin-track" id="signin-track">
+              <div class="signin-slide slide-scooter" onclick="openPage('signin')">
+                <div>
+                  <div class="signin-title">连签17天<br>即可抽电动车</div>
+                  <div class="signin-sub">马上签到 ›</div>
+                </div>
+                <img class="signin-scooter" src="./assets/orig/scooter.png" alt="电动车">
+              </div>
+              <div class="signin-slide slide-kfc slide-kfc-img" onclick="openPage('care')">
+                <img class="signin-kfc-full" src="./assets/orig/banner-kfc.png" alt="肯德基套餐 低至15.9元">
+                <span id="w-signin-sub" style="display:none;">立即抢购 ›</span>
+              </div>
             </div>
-            <img class="signin-scooter" src="./assets/orig/scooter.png" alt="电动车">
+            <div class="signin-dots" id="signin-dots">
+              <i class="white" onclick="event.stopPropagation();setBannerSlide(0)"></i>
+              <i class="on" onclick="event.stopPropagation();setBannerSlide(1)"></i>
+            </div>
           </div>
         </div>
 
@@ -144,120 +201,220 @@
           </div>
         </div>
 
-        <!-- 12-Item Tool Grid (Official APK PNG Icons) -->
+        <!-- 12-Item Swipeable 3-Page Tool Grid (1:1 to 3 screenshots) -->
         <div class="grid12-card">
-          <div class="grid12">
-            <!-- Row 1 -->
-            <div class="g-item" onclick="openPage('schedule')">
-              <div class="g-icon"><img src="./assets/official/ic_02.png" alt="排班"></div>
-              <div class="g-label">排班</div>
-            </div>
-            <div class="g-item" onclick="go('income')">
-              <div class="g-icon"><img src="./assets/official/ic_04.png" alt="薪资"></div>
-              <div class="g-label">薪资</div>
-            </div>
-            <div class="g-item" onclick="openPage('storm')">
-              <div class="g-icon">
-                <svg viewBox="0 0 24 24">
-                  <circle cx="12" cy="13" r="7.5"/>
-                  <path d="M5.5 5.2 3.8 7M18.5 5.2l1.7 1.8M12 9.5v3.8l2.5 1.5"/>
-                </svg>
+          <div class="grid-pager" id="grid-pager" onscroll="onGridScroll()">
+            <!-- Page 1 (12 items) -->
+            <div class="grid-page">
+              <div class="grid12">
+                <div class="g-item" onclick="openPage('schedule')">
+                  <div class="g-icon"><img src="./assets/official/ic_02.png" alt="排班"></div>
+                  <div class="g-label">排班</div>
+                </div>
+                <div class="g-item" onclick="go('income')">
+                  <div class="g-icon"><img src="./assets/official/ic_04.png" alt="薪资"></div>
+                  <div class="g-label">薪资</div>
+                </div>
+                <div class="g-item" onclick="openPage('storm')">
+                  <div class="g-icon">
+                    <svg viewBox="0 0 24 24">
+                      <circle cx="12" cy="13" r="7.5"/>
+                      <path d="M5.5 5.2 3.8 7M18.5 5.2l1.7 1.8M12 9.5v3.8l2.5 1.5"/>
+                    </svg>
+                  </div>
+                  <div class="g-label">橙色风暴</div>
+                </div>
+                <div class="g-item" onclick="openPage('service')">
+                  <div class="g-icon"><img src="./assets/official/ic_26.png" alt="在线客服"></div>
+                  <div class="g-label">在线客服</div>
+                </div>
+
+                <div class="g-item" onclick="openPage('team')">
+                  <div class="g-icon"><img src="./assets/official/ic_05.png" alt="骑士小组"></div>
+                  <div class="g-label">骑士小组</div>
+                </div>
+                <div class="g-item" onclick="openPage('aggregate')">
+                  <div class="g-icon"><img src="./assets/official/ic_06.png" alt="聚合送"></div>
+                  <div class="g-label">聚合送</div>
+                </div>
+                <div class="g-item" onclick="openPage('health-cert')">
+                  <div class="g-icon">
+                    <svg viewBox="0 0 24 24">
+                      <rect x="3.5" y="5.5" width="17" height="13" rx="2.5"/>
+                      <circle cx="9" cy="11" r="1.8"/>
+                      <path d="M6.5 15.8a2.8 2.8 0 0 1 5 0M14 10h4M14 13.5h3"/>
+                    </svg>
+                  </div>
+                  <div class="g-label">健康证</div>
+                </div>
+                <div class="g-item" onclick="openPage('safety')">
+                  <div class="g-icon">
+                    <svg viewBox="0 0 24 24">
+                      <path d="M12 3.2 5 6v5.5c0 4.6 3 8.1 7 9.5 4-1.4 7-4.9 7-9.5V6l-7-2.8Z"/>
+                      <path d="m9.2 12.1 2 2 3.8-4"/>
+                    </svg>
+                  </div>
+                  <div class="g-label">安全卫士</div>
+                </div>
+
+                <div class="g-item" onclick="openPage('locker')">
+                  <div class="g-icon"><img src="./assets/official/ic_22.png" alt="智能柜"></div>
+                  <div class="g-label">智能柜</div>
+                </div>
+                <div class="g-item" onclick="openPage('insurance')">
+                  <div class="g-icon"><img src="./assets/official/ic_18.png" alt="骑士保险"></div>
+                  <div class="g-label">骑士保险</div>
+                </div>
+                <div class="g-item" onclick="openPage('diagnose')">
+                  <div class="g-icon"><img src="./assets/official/ic_08.png" alt="异常检测"></div>
+                  <div class="g-label">异常检测</div>
+                </div>
+                <div class="g-item" onclick="openPage('heatmap')">
+                  <div class="g-icon"><img src="./assets/official/ic_16.png" alt="单量热力图"></div>
+                  <div class="g-label">单量热力图</div>
+                </div>
               </div>
-              <div class="g-label">橙色风暴</div>
-            </div>
-            <div class="g-item" onclick="openPage('service')">
-              <div class="g-icon"><img src="./assets/official/ic_26.png" alt="在线客服"></div>
-              <div class="g-label">在线客服</div>
             </div>
 
-            <!-- Row 2 -->
-            <div class="g-item" onclick="openPage('team')">
-              <div class="g-icon"><img src="./assets/official/ic_05.png" alt="骑士小组"></div>
-              <div class="g-label">骑士小组</div>
-            </div>
-            <div class="g-item" onclick="openPage('aggregate')">
-              <div class="g-icon"><img src="./assets/official/ic_06.png" alt="聚合送"></div>
-              <div class="g-label">聚合送</div>
-            </div>
-            <div class="g-item" onclick="openPage('health-cert')">
-              <div class="g-icon">
-                <svg viewBox="0 0 24 24">
-                  <rect x="3.5" y="5.5" width="17" height="13" rx="2.5"/>
-                  <circle cx="9" cy="11" r="1.8"/>
-                  <path d="M6.5 15.8a2.8 2.8 0 0 1 5 0M14 10h4M14 13.5h3"/>
-                </svg>
+            <!-- Page 2 (12 items) -->
+            <div class="grid-page">
+              <div class="grid12">
+                <div class="g-item" onclick="openPage('learn')">
+                  <div class="g-icon">
+                    <svg viewBox="0 0 24 24">
+                      <rect x="4" y="4.5" width="16" height="15" rx="3"/>
+                      <path d="M9.5 4.5v5.5l2.5-1.6 2.5 1.6V4.5"/>
+                    </svg>
+                  </div>
+                  <div class="g-label">配送秘籍</div>
+                </div>
+                <div class="g-item" onclick="openPage('mall')">
+                  <div class="g-icon">
+                    <svg viewBox="0 0 24 24">
+                      <path d="M8.5 5 5 7.5 3.5 11l3 1.5V19h11v-6.5l3-1.5L19 7.5 15.5 5a3.5 3.5 0 0 1-7 0Z"/>
+                    </svg>
+                  </div>
+                  <div class="g-label">我的装备</div>
+                </div>
+                <div class="g-item" onclick="openPage('service')">
+                  <div class="g-icon"><img src="./assets/official/ic_31.png" alt="调研与反馈"></div>
+                  <div class="g-label">调研与反馈</div>
+                </div>
+                <div class="g-item" onclick="openPage('heatmap')">
+                  <div class="g-icon"><img src="./assets/official/ic_14.png" alt="找店指引"></div>
+                  <div class="g-label">找店指引</div>
+                </div>
+
+                <div class="g-item" onclick="openPage('act-idle')">
+                  <div class="g-icon"><img src="./assets/official/ic_07.png" alt="驻店任务"></div>
+                  <div class="g-label">驻店任务</div>
+                </div>
+                <div class="g-item" onclick="showToast('附近 2 个蓝骑士驿站可免费充电休息')">
+                  <span class="g-red-dot"></span>
+                  <div class="g-icon">
+                    <svg viewBox="0 0 24 24">
+                      <path d="M4 9.5 6 5h12l2 4.5a2.5 2.5 0 0 1-5 0 2.5 2.5 0 0 1-5 0 2.5 2.5 0 0 1-6 0Z"/>
+                      <path d="M6 12v7h12v-7M10 19v-4h4v4"/>
+                    </svg>
+                  </div>
+                  <div class="g-label">骑士驿站</div>
+                </div>
+                <div class="g-item" onclick="openPage('safety')">
+                  <div class="g-icon"><img src="./assets/official/ic_10.png" alt="体验保障"></div>
+                  <div class="g-label">体验保障</div>
+                </div>
+                <div class="g-item" onclick="openPage('aggregate')">
+                  <div class="g-icon"><img src="./assets/official/ic_12.png" alt="取分离"></div>
+                  <div class="g-label">取分离</div>
+                </div>
+
+                <div class="g-item" onclick="openPage('team')">
+                  <div class="g-icon"><img src="./assets/official/ic_19.png" alt="骑士圈"></div>
+                  <div class="g-label">骑士圈</div>
+                </div>
+                <div class="g-item" onclick="showToast('蓝骑士专属话费充值 9.5 折')">
+                  <div class="g-icon">
+                    <svg viewBox="0 0 24 24">
+                      <rect x="6.5" y="3.5" width="11" height="17" rx="2.5"/>
+                      <path d="M10.5 17.5h3"/>
+                    </svg>
+                  </div>
+                  <div class="g-label">话费充值</div>
+                </div>
+                <div class="g-item" onclick="showToast('骑士王卡：定向免流 + 每月 500 分钟通话')">
+                  <div class="g-icon"><img src="./assets/official/ic_24.png" alt="骑士王卡"></div>
+                  <div class="g-label">骑士王卡</div>
+                </div>
+                <div class="g-item" onclick="openPage('catalog')">
+                  <div class="g-icon"><img src="./assets/official/ic_15.png" alt="协议规则"></div>
+                  <div class="g-label">协议规则</div>
+                </div>
               </div>
-              <div class="g-label">健康证</div>
-            </div>
-            <div class="g-item" onclick="openPage('safety')">
-              <div class="g-icon">
-                <svg viewBox="0 0 24 24">
-                  <path d="M12 3.2 5 6v5.5c0 4.6 3 8.1 7 9.5 4-1.4 7-4.9 7-9.5V6l-7-2.8Z"/>
-                  <path d="m9.2 12.1 2 2 3.8-4"/>
-                </svg>
-              </div>
-              <div class="g-label">安全卫士</div>
             </div>
 
-            <!-- Row 3 -->
-            <div class="g-item" onclick="openPage('locker')">
-              <div class="g-icon"><img src="./assets/official/ic_22.png" alt="智能柜"></div>
-              <div class="g-label">智能柜</div>
-            </div>
-            <div class="g-item" onclick="openPage('insurance')">
-              <div class="g-icon"><img src="./assets/official/ic_18.png" alt="骑士保险"></div>
-              <div class="g-label">骑士保险</div>
-            </div>
-            <div class="g-item" onclick="openPage('diagnose')">
-              <div class="g-icon"><img src="./assets/official/ic_08.png" alt="异常检测"></div>
-              <div class="g-label">异常检测</div>
-            </div>
-            <div class="g-item" onclick="openPage('heatmap')">
-              <div class="g-icon"><img src="./assets/official/ic_16.png" alt="单量热力"></div>
-              <div class="g-label">单量热力</div>
+            <!-- Page 3 (2 items) -->
+            <div class="grid-page">
+              <div class="grid12">
+                <div class="g-item" onclick="openPage('dispatch')">
+                  <div class="g-icon">
+                    <svg viewBox="0 0 24 24">
+                      <rect x="3.5" y="5" width="17" height="14" rx="3.5"/>
+                      <path d="M9.5 9.5 7.5 12l2 2.5M14.5 9.5l2 2.5-2 2.5M12.6 9l-1.2 6"/>
+                    </svg>
+                  </div>
+                  <div class="g-label">算法专区</div>
+                </div>
+                <div class="g-item" onclick="go('orders')">
+                  <div class="g-icon">
+                    <svg viewBox="0 0 24 24">
+                      <path d="M12 4a8 8 0 1 0 8 8h-8V4Z"/>
+                      <path d="M15 4.6A8 8 0 0 1 19.4 9H15V4.6Z"/>
+                    </svg>
+                  </div>
+                  <div class="g-label">统计</div>
+                </div>
+              </div>
             </div>
           </div>
 
-          <div class="grid-dots">
-            <i class="on"></i><i></i><i></i><i></i>
-          </div>
-
-          <div class="helper-float" onclick="openPage('service')" style="padding:2px;border:1px solid #f4dde0;">
-            <img src="./assets/orig/helper.png" alt="小饿助手" style="width:42px;height:44px;border-radius:8px;object-fit:contain;display:block;">
+          <div class="grid-dots" id="grid-dots">
+            <i class="on" onclick="jumpGridPage(0)"></i>
+            <i onclick="jumpGridPage(1)"></i>
+            <i onclick="jumpGridPage(2)"></i>
           </div>
         </div>
 
         <!-- Bottom Care Banner -->
-        <div class="care-banner" onclick="openPage('orange-plan')">
-          <div class="care-title">橙意计划 — 骑士关爱项目</div>
-          <div class="care-sub">救疾助学，善意激励</div>
-          <img class="care-rider" src="./assets/orig/care-rider.png" alt="骑士" style="width:74px;height:66px;right:16px;bottom:0;object-fit:contain;">
+        <div class="care-banner care-banner-full" onclick="openPage('orange-plan')">
+          <img class="care-banner-img" src="./assets/orig/care-banner.png" alt="橙意计划 — 骑士关爱项目">
+        </div>
+
+        <div class="loc-footer" onclick="openPage('heatmap')">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <circle cx="12" cy="12" r="7"/>
+            <path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>
+            <circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/>
+          </svg>
+          <span>查看当前位置</span>
         </div>
       </div>
 
-      <!-- Right-edge Floating Navigation Stop Widget -->
-      <div class="nav-stop-float" onclick="showToast('导航已终止，请在地图中重新规划目的地')">
-        <svg width="26" height="24" viewBox="0 0 26 24" fill="none">
-          <path d="M11.3 3.2 2.4 18.8A2 2 0 0 0 4.1 21.8h17.8a2 2 0 0 0 1.7-3L14.7 3.2a2 2 0 0 0-3.4 0Z" stroke="#FFFFFF" stroke-width="2.1" stroke-linejoin="round"/>
-          <path d="M13 9v5.2" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round"/>
-          <circle cx="13" cy="17.6" r="1.25" fill="#FFFFFF"/>
-        </svg>
-        <div class="nav-stop-title">导航终止</div>
-        <div class="nav-stop-line"></div>
-        <div class="nav-stop-sub1">请变更</div>
-        <div class="nav-stop-sub2">目的地</div>
+      <!-- Draggable Edge-Snapping Xiao-E Helper Widget -->
+      <div class="helper-float dock-right" id="helper-float" role="button" aria-label="小饿助手">
+        <img src="./assets/orig/helper-avatar.png" alt="小饿助手" draggable="false">
+        <span class="helper-label">小饿助手</span>
       </div>
     </section>
 
     <!-- ==================== VIEW 2: 收入账单 ==================== -->
-    <section class="view has-tabbar" id="view-income">
+    <section class="view" id="view-income">
       <header class="nav-white">
         <div class="nav-bar">
           <button class="nav-btn" onclick="back()" aria-label="返回">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1F2329" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
           </button>
           <div class="nav-title">收入账单</div>
-          <button class="nav-btn nav-action" onclick="openPlanSheet()">收入方案</button>
+          <button class="nav-btn nav-action" onclick="openPage('income-plan')">收入方案</button>
         </div>
       </header>
       <div class="scroll-body">
@@ -282,71 +439,206 @@
       <div class="scroll-body" id="bd-body"></div>
     </section>
 
-    <!-- ==================== VIEW 4: 接单大厅 ==================== -->
-    <section class="view has-tabbar" id="view-hall">
-      <header class="hall-header">
-        <div class="hall-top">
-          <button class="nav-btn" onclick="go('work')" style="color:#fff;gap:4px;">
-            <span style="width:26px;height:26px;border-radius:50%;background:rgba(255,255,255,0.22);display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;">骑</span>
-            <span style="font-size:13.5px;font-weight:500;">工作台</span>
-          </button>
-          <div class="status-switch" id="hall-status-btn" onclick="toggleWorkStatus()">
-            <span class="s-dot"></span>
-            <span id="hall-status-txt">开工接单中</span>
+    <!-- ==================== VIEW 4: 接单大厅（验证后主屏） ==================== -->
+    <section class="view view-hall-v2 active" id="view-hall">
+      <header class="hv2-header" id="hv2-header">
+        <div class="hv2-top">
+          <div class="hv2-top-left">
+            <button class="hv2-circle-btn" onclick="go('work')" aria-label="个人工作台">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="8.2" r="3.6"/>
+                <path d="M5.2 19.4c.5-3.5 3.2-5.8 6.8-5.8s6.3 2.3 6.8 5.8"/>
+              </svg>
+            </button>
+            <button class="hv2-status-pill" id="hall-status-btn" onclick="toggleStatusPopover(event)">
+              <span class="hv2-status-ico" id="hall-status-ico">
+                <svg width="16" height="16" viewBox="0 0 18 18" fill="none">
+                  <circle cx="9" cy="9" r="8" fill="#18B846"/>
+                  <path d="M5.2 9.2l2.5 2.5 5.1-5.2" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </span>
+              <span class="hv2-status-txt" id="hall-status-txt">上线中</span>
+              <svg class="hv2-caret" width="9" height="6" viewBox="0 0 10 6" fill="currentColor"><path d="M1 1l4 4 4-4z"/></svg>
+            </button>
           </div>
-          <button class="nav-btn" onclick="go('income')" style="color:#fff;font-size:13px;">账单</button>
+          <div class="hv2-top-right">
+            <button class="hv2-helper-btn" onclick="openPage('service')" aria-label="小饿助手">
+              <img src="./assets/orig/helper-avatar.png" alt="小饿助手">
+              <span>小饿助手</span>
+            </button>
+            <button class="hv2-circle-btn hv2-bell-btn" onclick="openPage('messages')" aria-label="消息通知">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M18 8a6 6 0 1 0-12 0c0 7-3 8.5-3 8.5h18s-3-1.5-3-8.5"/>
+                <path d="M13.73 20a2 2 0 0 1-3.46 0"/>
+              </svg>
+              <span class="hv2-badge">1</span>
+            </button>
+            <button class="hv2-circle-btn" onclick="go('settings')" aria-label="更多设置">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+                <circle cx="6" cy="12" r="1.7"/>
+                <circle cx="12" cy="12" r="1.7"/>
+                <circle cx="18" cy="12" r="1.7"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+        <div class="hv2-tabs">
+          <div class="hv2-tab on" data-tab="new" onclick="switchHallTab('new')">
+            <span>待抢单</span>
+            <svg class="hv2-tab-caret" width="8" height="5" viewBox="0 0 10 6" fill="currentColor"><path d="M1 1l4 4 4-4z"/></svg>
+          </div>
+          <div class="hv2-tab" data-tab="pick" onclick="switchHallTab('pick')"><span>待取货</span></div>
+          <div class="hv2-tab" data-tab="deliver" onclick="switchHallTab('deliver')"><span>待送达</span></div>
         </div>
       </header>
-      <div class="hall-tabs">
-        <div class="hall-tab on" data-tab="new" onclick="switchHallTab('new')">新任务 (<span id="cnt-new">2</span>)</div>
-        <div class="hall-tab" data-tab="pick" onclick="switchHallTab('pick')">待取货 (<span id="cnt-pick">1</span>)</div>
-        <div class="hall-tab" data-tab="deliver" onclick="switchHallTab('deliver')">配送中 (<span id="cnt-deliver">1</span>)</div>
+
+      <!-- Status Switch Popover (上线 / 下线) -->
+      <div class="hv2-popover-mask" id="hv2-popover-mask" onclick="closeStatusPopover()"></div>
+      <div class="hv2-status-popover" id="hv2-status-popover" onclick="confirmToggleWorkStatus()">
+        <span class="hv2-pop-arrow"></span>
+        <span class="hv2-pop-ico" id="hv2-pop-ico"></span>
+        <span class="hv2-pop-txt" id="hv2-pop-txt">上线</span>
       </div>
-      <div class="scroll-body" id="hall-list"></div>
+
+      <div class="hv2-body" id="hall-list"></div>
+
+      <!-- Bottom Collapsed Task Bar (shown only when offline & no orders) -->
+      <div class="hv2-task-bar" id="hv2-task-bar" style="display:none;" onclick="openHallTaskSheet()">
+        <div class="hv2-handle"></div>
+        <div class="hv2-task-bar-title">完成 <b>1</b> 个任务，即可接单</div>
+      </div>
+
+      <!-- Bottom Action Bar -->
+      <div class="hv2-action-bar" id="hv2-action-bar">
+        <button class="hv2-tool-btn" onclick="go('settings')">
+          <span class="hv2-tool-badge" id="hv2-tool-badge">8单</span>
+          <span class="hv2-tool-dot" id="hv2-tool-dot" style="display:none;"></span>
+          <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="#1E1E1E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3l7.2 4.2v9.6L12 21l-7.2-4.2V7.2L12 3z"/>
+            <circle cx="12" cy="12" r="3"/>
+          </svg>
+          <span>跑单设置</span>
+        </button>
+        <button class="hv2-tool-btn" onclick="openPage('heatmap')">
+          <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="#1E1E1E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="7" cy="17" r="2.2"/>
+            <path d="M9.2 17H15a3 3 0 0 0 0-6h-4a3 3 0 0 1 0-6h6.5"/>
+            <circle cx="18" cy="5" r="1.6" fill="#1E1E1E" stroke="none"/>
+          </svg>
+          <span>跑单中心</span>
+        </button>
+        <button class="hv2-refresh-btn" id="hv2-main-btn" onclick="handleHallMainBtn()">刷新订单</button>
+      </div>
+
+      <!-- Slide-up Task Modal Overlay -->
+      <div class="hv2-sheet-mask" id="hv2-sheet-mask" onclick="closeHallTaskSheet()"></div>
+      <div class="hv2-sheet" id="hv2-sheet">
+        <div class="hv2-sheet-handle-zone" id="hv2-sheet-handle" onclick="closeHallTaskSheet()">
+          <div class="hv2-handle"></div>
+        </div>
+        <div class="hv2-sheet-title">完成 <b>1</b> 个任务，即可接单</div>
+        <div class="hv2-task-card">
+          <div>
+            <div class="hv2-task-name">开工刷脸</div>
+            <div class="hv2-task-desc">当日首次开工，请完成刷脸</div>
+          </div>
+          <button class="hv2-face-btn" onclick="completeHallFaceTask()">去刷脸</button>
+        </div>
+        <div class="hv2-faq-wrap">
+          <button class="hv2-faq-pill" onclick="openPage('service')">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#555555" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="9.5"/>
+              <path d="M9.5 9.2a2.6 2.6 0 0 1 4.9 1.2c0 1.6-2.4 2.1-2.4 3.6"/>
+              <circle cx="12" cy="17.2" r="0.9" fill="#555555" stroke="none"/>
+            </svg>
+            <span>常见问题</span>
+          </button>
+        </div>
+        <button class="hv2-later-btn" onclick="closeHallTaskSheet()">稍后完成</button>
+      </div>
     </section>
 
-    <!-- ==================== VIEW 5: 我的订单 ==================== -->
-    <section class="view has-tabbar" id="view-orders">
-      <header class="nav-white">
+    <!-- ==================== VIEW 5: 今日订单 (1:1 aligned to f_063 & f_095) ==================== -->
+    <section class="view view-orders-v2" id="view-orders">
+      <header class="nav-white ord-nav-white">
         <div class="nav-bar">
           <button class="nav-btn" onclick="back()" aria-label="返回">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1F2329" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
           </button>
-          <div class="nav-title">今日订单</div>
-          <button class="nav-btn nav-action" onclick="go('income')">收入账单</button>
+          <button class="ord-title-btn" id="ord-title-btn" onclick="toggleOrdersCalendar()">
+            <span id="ord-nav-title">今日订单</span>
+            <span class="ord-caret" id="ord-caret">▾</span>
+          </button>
+          <button class="nav-btn nav-action ord-rank-btn" onclick="openPage('monthly-stats')">统计排名</button>
         </div>
       </header>
-      <div class="scroll-body" id="orders-body"></div>
+      <div class="ord-body-shell" id="orders-body"></div>
     </section>
 
-    <!-- ==================== VIEW 6: 我的钱包 ==================== -->
-    <section class="view" id="view-wallet">
-      <header class="nav-white">
-        <div class="nav-bar">
-          <button class="nav-btn" onclick="back()" aria-label="返回">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1F2329" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+    <!-- ==================== VIEW 6: 我的钱包 (1:1 aligned to f_005) ==================== -->
+    <section class="view view-wallet-v2" id="view-wallet">
+      <div class="wal-hero">
+        <div class="wal-nav">
+          <button class="nav-btn" onclick="back()" aria-label="返回" style="color:#fff;">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
           </button>
-          <div class="nav-title">我的钱包</div>
-          <button class="nav-btn nav-action" onclick="go('income')">薪资账单</button>
+          <div class="wal-nav-title">我的钱包</div>
+          <button class="wal-nav-faq" onclick="openPage('service')">常见问题</button>
         </div>
-      </header>
-      <div class="scroll-body">
-        <div class="wallet-card">
-          <div style="font-size:12.5px;color:rgba(255,235,212,0.75);">可提现余额（元）</div>
-          <div class="wallet-bal" id="wal-balance">9.10</div>
-          <div style="font-size:12px;color:rgba(255,235,212,0.65);margin-top:6px;">发薪站点：<span id="wal-station">单元格-吴忠利通站</span></div>
-          <div class="wallet-actions">
-            <button class="btn-gold" onclick="showToast('演示模式：提现申请已提交，预计 2 小时到账')">立即提现</button>
-            <button class="btn-ghost" onclick="go('income')">查看月度账单</button>
+
+        <div class="wal-metrics">
+          <div class="wal-metric-col" onclick="openPage('wallet-history')">
+            <div class="wal-m-lbl">蜂鸟钱包余额</div>
+            <div class="wal-m-num"><span id="wal-balance">10.60</span><small>›</small></div>
+            <div class="wal-m-sub">还有 0.50 即将到账</div>
+          </div>
+          <div class="wal-metric-col" onclick="showToast('当前拥有 16 金币，可在商城兑换装备优惠券')">
+            <div class="wal-m-lbl">金币</div>
+            <div class="wal-m-num"><span>16</span><small>›</small></div>
           </div>
         </div>
-        <div class="sec-card">
-          <div class="sec-title">近期资金流水</div>
-          <div class="kv-row"><span class="k">12月跑单实时结算</span><span class="v pos">+3.23</span></div>
-          <div class="kv-row"><span class="k">午高峰冲单补贴</span><span class="v pos">+5.87</span></div>
-          <div class="kv-row"><span class="k">10月薪资打款（已到账）</span><span class="v">+11112.09</span></div>
-          <div class="kv-row"><span class="k">9月预支薪资扣回</span><span class="v neg">-1300.00</span></div>
+      </div>
+
+      <div class="wal-card-wrap">
+        <div class="wal-action-card">
+          <div class="wal-act-item" onclick="showToast('当前可提现余额 ¥' + state.rider.balance + '，预计 2 小时内到账')">
+            <div class="wal-act-ico">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
+                <rect x="4" y="4" width="16" height="16" rx="3" fill="#FFF0E6" stroke="#FF6600" stroke-width="1.6"/>
+                <path d="M9 8.5l3 3.5 3-3.5M8.5 13h7M8.5 15.5h7M12 12v5.5" stroke="#FF6600" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+            <span>我要提现</span>
+          </div>
+          <div class="wal-act-item" onclick="go('income')">
+            <div class="wal-act-ico">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
+                <rect x="5" y="4" width="14" height="16" rx="2.5" stroke="#333333" stroke-width="1.6"/>
+                <path d="M9 9.5h6M9 13h6M9 16.5h4" stroke="#333333" stroke-width="1.6" stroke-linecap="round"/>
+              </svg>
+            </div>
+            <span>薪资账单</span>
+          </div>
+          <div class="wal-act-item" onclick="showToast('已绑定默认收款银行卡（尾号 6808）')">
+            <div class="wal-act-ico">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
+                <rect x="3.5" y="5.5" width="17" height="13" rx="2.5" stroke="#333333" stroke-width="1.6"/>
+                <path d="M3.5 10h17M7.5 14.5h4" stroke="#333333" stroke-width="1.6" stroke-linecap="round"/>
+              </svg>
+            </div>
+            <span>收款账户</span>
+          </div>
         </div>
+      </div>
+
+      <div class="wal-detail-head">
+        <span class="wal-dh-title">今日收支明细</span>
+        <span class="wal-dh-link" onclick="openPage('wallet-history')">历史账单</span>
+      </div>
+
+      <div class="wal-empty-body">
+        <img src="./assets/orig/hall-empty-order.png" alt="暂无明细">
+        <div class="wal-empty-txt">暂无明细</div>
       </div>
     </section>
 
@@ -384,7 +676,7 @@
           <div id="ed-bills-list"></div>
         </div>
 
-        <div class="sec-card">
+        <div class="sec-card" style="display:none;">
           <div class="sec-title">更多业务模块</div>
           <div class="kv-row" style="cursor:pointer;" onclick="openPage('vehicle')"><span class="k">我的车辆（hb-vehicle-detail）</span><span class="v">›</span></div>
           <div class="kv-row" style="cursor:pointer;" onclick="openPage('messages')"><span class="k">消息中心（hb-message-center）</span><span class="v">›</span></div>
@@ -413,8 +705,8 @@
       <div class="scroll-body" id="pg-body"></div>
     </section>
 
-    <!-- Fixed Bottom TabBar -->
-    <nav class="tabbar" id="app-tabbar">
+    <!-- Fixed Bottom TabBar (hidden to match authentic native Fengniao navigation) -->
+    <nav class="tabbar hidden" id="app-tabbar">
       <div class="tb-item" data-tab="hall" onclick="switchRootTab('hall')">
         <svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 20v-9.5Z"/></svg>
         <span>接单</span>

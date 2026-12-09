@@ -1,15 +1,15 @@
-const STORAGE_KEY = 'fengniao_pwa_demo_v2';
+const STORAGE_KEY = 'fengniao_pwa_demo_v5';
 
 const DEFAULT_DATA = {
   rider: {
     name: '李佳琦',
     station: '单元格-吴忠利通站',
-    rank: 'No.57',
+    rank: 'No.34',
     level: '14',
     tier: '九星王者',
-    weather: '阴·0°',
-    todayOrders: 34,
-    balance: '9.10',
+    weather: '多云日间·0°',
+    todayOrders: 0,
+    balance: '10.60',
     dispatchScore: 1414,
     signedIn: false
   },
@@ -186,15 +186,57 @@ const DEFAULT_DATA = {
   ],
   hallOrders: {
     new: [
-      { id: 'FN2026120701', tag: '平台指派 · 准时宝', fee: '6.80', pick: '瑞幸咖啡（吴忠万达广场店）', pickSub: '距你 420m · 取餐号 #48', drop: '利通区朝阳小区 12号楼2单元', dropSub: '全程 1.8km · 要求 25 分钟内送达' },
-      { id: 'FN2026120702', tag: '顺路单', fee: '5.50', pick: '蜜雪冰城（开源广场店）', pickSub: '距你 650m · 取餐号 #19', drop: '吴忠市人民医院住院部北门', dropSub: '全程 1.3km · 要求 22 分钟内送达' }
+      {
+        id: 'G01',
+        isNew: true,
+        recommended: true,
+        etaMin: '35分钟内',
+        etaClock: '(22:24前) 送达',
+        fee: '5.9',
+        pickDist: '798',
+        pickUnit: 'm',
+        pick: '星马快送超市 (利通店)',
+        pickSub: '胜利路街道新生南街东侧 215 号营业房',
+        dropDist: '5.3',
+        dropUnit: 'km',
+        drop: '上桥镇吴忠支队高铁政府专职消防救援站',
+        tag: '零售'
+      },
+      {
+        id: 'G02',
+        isNew: true,
+        recommended: false,
+        etaMin: '41分钟内',
+        etaClock: '(22:30前) 送达',
+        fee: '5',
+        pickDist: '2.3',
+        pickUnit: 'km',
+        pick: '淘宝便利店 (吴忠店)',
+        pickSub: '新区花新区花园南街东侧18号商业房2层（实际定位就是这里）',
+        dropDist: '4.4',
+        dropUnit: 'km',
+        drop: '板桥乡书香名邸 12 号楼三单元 4 层***',
+        tag: '零售'
+      },
+      {
+        id: 'G03',
+        isNew: false,
+        recommended: false,
+        etaMin: '29分钟内',
+        etaClock: '(22:18前) 送达',
+        fee: '4.9',
+        pickDist: '309',
+        pickUnit: 'm',
+        pick: '惠邻百佳超市 (吴忠店)',
+        pickSub: '西湖莱市场二楼东北侧2号营业房',
+        dropDist: '4.4',
+        dropUnit: 'km',
+        drop: '东塔寺乡恒昌玺悦湾4号楼4栋1单元6层***',
+        tag: '零售'
+      }
     ],
-    pick: [
-      { id: 'FN2026120703', tag: '待取货', fee: '7.20', pick: '德克士（利通区中心店）', pickSub: '已出餐 · 请核对顾客取货商品与数量', drop: '明珠花园东区 6号楼', dropSub: '距商家 2.1km · 剩余 18 分钟' }
-    ],
-    deliver: [
-      { id: 'FN2026120704', tag: '配送中', fee: '8.40', pick: '老马家牛肉拉面（利通店）', pickSub: '已取货 · 18:02 取餐', drop: '盛世花园 3期 9号楼1单元', dropSub: '距顾客 860m · 剩余 11 分钟' }
-    ]
+    pick: [],
+    deliver: []
   },
   completedOrders: [
     { no: '#34', shop: '霸王茶姬（吴忠万达店）', time: '18:05 送达', fee: '6.50', dist: '1.9km' },
@@ -206,9 +248,11 @@ const DEFAULT_DATA = {
 };
 
 let state = loadState();
-let navStack = ['work'];
+let navStack = ['hall'];
 let currentHallTab = 'new';
 let isWorking = true;
+let hallTaskSheetOpen = false;
+let hallStatusPopoverOpen = false;
 
 function loadState() {
   try {
@@ -226,17 +270,27 @@ function saveState() {
 
 // Theme color per view for seamless iOS status bar
 const VIEW_THEME = {
-  work: '#2b1c12',
+  onboarding: '#343434',
+  work: '#180700',
   income: '#ffffff',
   'bill-detail': '#ffffff',
-  hall: '#0095ff',
+  hall: '#242424',
   orders: '#ffffff',
-  wallet: '#ffffff',
+  wallet: '#ff6200',
   settings: '#ffffff',
   page: '#ffffff'
 };
 
-const ROOT_TABS = ['hall', 'orders', 'work', 'income'];
+const ROOT_TABS = [];
+
+function cleanupFloatingOverlays() {
+  closeStatusPopover();
+  if (typeof toggleScheduleMenu === 'function') toggleScheduleMenu(false);
+  if (typeof toggleMsDropdown === 'function') toggleMsDropdown(false);
+  if (typeof ordCalOpen !== 'undefined' && ordCalOpen) {
+    ordCalOpen = false;
+  }
+}
 
 function applyViewState() {
   const top = navStack[navStack.length - 1];
@@ -247,8 +301,13 @@ function applyViewState() {
     if (id === top) el.classList.add('active');
     else if (id === prev) el.classList.add('under');
   });
+  const theme = top === 'hall' ? (isWorking ? '#fdeee7' : '#242424') : (VIEW_THEME[top] || '#ffffff');
   const meta = document.getElementById('meta-theme-color');
-  if (meta) meta.setAttribute('content', VIEW_THEME[top] || '#ffffff');
+  if (meta) meta.setAttribute('content', theme);
+  if (window.innerWidth < 640) {
+    document.documentElement.style.backgroundColor = theme;
+    document.body.style.backgroundColor = theme;
+  }
 
   const tabbar = document.getElementById('app-tabbar');
   if (tabbar) {
@@ -268,9 +327,10 @@ function switchRootTab(tabName) {
 }
 
 function go(viewName) {
+  cleanupFloatingOverlays();
   if (navStack[navStack.length - 1] === viewName) return;
-  if (viewName === 'work') {
-    navStack = ['work'];
+  if (viewName === 'hall') {
+    navStack = ['hall'];
   } else {
     navStack.push(viewName);
   }
@@ -283,12 +343,34 @@ function go(viewName) {
 }
 
 function back() {
+  cleanupFloatingOverlays();
+  const top = navStack[navStack.length - 1];
+  if (top === 'page' && typeof popSubPage === 'function' && popSubPage()) {
+    return;
+  }
   if (navStack.length > 1) {
     navStack.pop();
   } else {
-    navStack = ['work'];
+    navStack = ['hall'];
   }
+  const newTop = navStack[navStack.length - 1];
+  if (newTop === 'hall') renderHall();
+  if (newTop === 'orders') renderOrders();
   applyViewState();
+}
+
+function openScanBindSheet() {
+  openSheet(`
+    <div class="sheet-title">扫码绑定站点</div>
+    <div style="margin:6px 0 14px;padding:24px 16px;background:#1a1c20;border-radius:12px;text-align:center;color:#fff;">
+      <div style="width:140px;height:140px;margin:0 auto 12px;border:2px solid #fa5f05;border-radius:12px;display:flex;align-items:center;justify-content:center;position:relative;">
+        <div style="width:116px;height:2px;background:linear-gradient(90deg,transparent,#fa5f05,transparent);"></div>
+      </div>
+      <div style="font-size:13px;color:rgba(255,255,255,0.85);">请对准站长提供的站点二维码扫描</div>
+    </div>
+    <button class="order-btn" style="background:#fa5f05;" onclick="closeSheet();showToast('已绑定站点：' + state.rider.station);go('work')">确认扫码进入工作台</button>
+    <button class="order-btn" style="margin-top:8px;background:#f2f3f5;color:#333;" onclick="closeSheet()">取消</button>
+  `);
 }
 
 function renderAll() {
@@ -296,15 +378,25 @@ function renderAll() {
   document.getElementById('w-name').textContent = r.name;
   document.getElementById('w-rank').textContent = r.rank;
   document.getElementById('w-level').textContent = r.level;
-  document.getElementById('w-tier').textContent = r.tier;
+  const tierEl = document.getElementById('w-tier');
+  const tierImg = document.getElementById('w-tier-img');
+  if (tierEl) tierEl.textContent = r.tier;
+  if (tierImg && tierEl) {
+    const useArt = r.tier === '九星王者';
+    tierImg.style.display = useArt ? 'block' : 'none';
+    tierEl.style.display = useArt ? 'none' : 'block';
+  }
   document.getElementById('w-weather').textContent = r.weather;
   document.getElementById('w-today-orders').textContent = r.todayOrders;
   document.getElementById('w-balance').textContent = r.balance;
   document.getElementById('w-dispatch-score').textContent = r.dispatchScore;
-  document.getElementById('w-signin-sub').textContent = r.signedIn ? '今日已签到 ›' : '马上签到 ›';
+  const signinSub = document.getElementById('w-signin-sub');
+  if (signinSub) signinSub.textContent = '立即抢购 ›';
 
-  document.getElementById('wal-balance').textContent = r.balance;
-  document.getElementById('wal-station').textContent = r.station;
+  const walBal = document.getElementById('wal-balance');
+  if (walBal) walBal.textContent = r.balance;
+  const walSta = document.getElementById('wal-station');
+  if (walSta) walSta.textContent = r.station;
   document.getElementById('inc-year').textContent = state.year;
 
   renderBills();
@@ -390,87 +482,259 @@ function openBillDetail(idx) {
 }
 
 function renderHall() {
-  document.getElementById('cnt-new').textContent = state.hallOrders.new.length;
-  document.getElementById('cnt-pick').textContent = state.hallOrders.pick.length;
-  document.getElementById('cnt-deliver').textContent = state.hallOrders.deliver.length;
-  document.querySelectorAll('.hall-tab').forEach((t) => {
+  const hallView = document.getElementById('view-hall');
+  if (hallView) hallView.classList.toggle('online', isWorking);
+
+  document.querySelectorAll('.hv2-tab').forEach((t) => {
     t.classList.toggle('on', t.dataset.tab === currentHallTab);
   });
 
-  const list = state.hallOrders[currentHallTab] || [];
   const el = document.getElementById('hall-list');
-  if (!list.length) {
-    el.innerHTML = `<div class="sec-card" style="text-align:center;padding:36px 16px;color:#8c8f94;">当前暂无${currentHallTab === 'new' ? '新任务' : currentHallTab === 'pick' ? '待取货订单' : '配送中订单'}</div>`;
-    return;
-  }
+  const taskBar = document.getElementById('hv2-task-bar');
+  const actionBar = document.getElementById('hv2-action-bar');
+  const mainBtn = document.getElementById('hv2-main-btn');
+  const toolBadge = document.getElementById('hv2-tool-badge');
+  const toolDot = document.getElementById('hv2-tool-dot');
+  if (!el) return;
 
-  const btnText =
-    currentHallTab === 'new'
-      ? '抢单'
-      : currentHallTab === 'pick'
-      ? '确认取货'
-      : '确认送达';
+  const list = (state.hallOrders && state.hallOrders[currentHallTab]) || [];
+  const hasNewOrders = state.hallOrders && state.hallOrders.new && state.hallOrders.new.length > 0;
 
-  el.innerHTML = list
-    .map(
-      (o, i) => `
-      <div class="order-card">
-        <div class="order-top">
-          <span class="order-tag">${o.tag}</span>
-          <span class="order-fee">¥${o.fee}</span>
+  if (list.length > 0) {
+    const btnLabel = currentHallTab === 'new' ? '抢单' : currentHallTab === 'pick' ? '确认取货' : '确认送达';
+    el.innerHTML = `<div class="hv2-orders-wrap">${list
+      .map(
+        (o, idx) => `
+      <div class="hv2-order-card">
+        ${o.isNew ? '<div class="hv2-new-tag">新</div>' : ''}
+        <div class="hv2-oc-head">
+          <div class="hv2-oc-eta"><b>${o.etaMin || '30分钟内'}</b> ${o.etaClock || '(即将) 送达'}</div>
+          <div class="hv2-oc-fee"><small>¥</small><span>${o.fee}</span></div>
         </div>
-        <div class="order-route">
-          <div class="route-pt">
-            <span class="pt-badge pt-pick">取</span>
-            <div><div>${o.pick}</div><div class="route-sub">${o.pickSub}</div></div>
+        <div class="hv2-oc-route">
+          <div class="hv2-oc-stop pick">
+            <div class="hv2-oc-dist"><b>${o.pickDist || '500'}</b><span>${o.pickUnit || 'm'}</span></div>
+            <div>
+              <div class="hv2-oc-place">${o.pick}</div>
+              <div class="hv2-oc-sub">${o.pickSub || ''}</div>
+            </div>
           </div>
-          <div class="route-pt">
-            <span class="pt-badge pt-drop">送</span>
-            <div><div>${o.drop}</div><div class="route-sub">${o.dropSub}</div></div>
+          <div class="hv2-oc-stop drop">
+            <div class="hv2-oc-dist"><b>${o.dropDist || '2.0'}</b><span>${o.dropUnit || 'km'}</span></div>
+            <div class="hv2-oc-place">${o.drop}</div>
           </div>
         </div>
-        <button class="order-btn" onclick="advanceOrder('${currentHallTab}', ${i})">${btnText}</button>
+        ${o.tag ? `<div class="hv2-oc-tags"><span class="hv2-oc-tag">${o.tag}</span></div>` : ''}
+        <div class="hv2-grab-wrap">
+          ${o.recommended && currentHallTab === 'new' ? '<span class="hv2-rec-badge">推荐</span>' : ''}
+          <button class="hv2-grab-btn" onclick="handleGrabOrAdvance('${currentHallTab}', ${idx})">
+            <span class="hv2-grab-slider">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M6 7l5 5-5 5M13 7l5 5-5 5"/>
+              </svg>
+            </span>
+            <span>${btnLabel}</span>
+          </button>
+        </div>
       </div>
     `
-    )
-    .join('');
+      )
+      .join('')}</div>`;
+    if (taskBar) taskBar.style.display = 'none';
+    if (actionBar) actionBar.style.display = 'flex';
+  } else if (currentHallTab === 'new') {
+    el.innerHTML = `
+      <div class="hv2-empty hv2-empty-grab">
+        <img src="./assets/orig/hall-empty-grab.png" alt="附近订单较少">
+        <div class="hv2-empty-title">附近订单较少</div>
+        <div class="hv2-empty-sub">去热力图看看哪里订单更多吧</div>
+        <button class="hv2-cta-btn" onclick="openPage('heatmap')">看看哪里单多</button>
+      </div>
+    `;
+    if (!isWorking) {
+      if (taskBar) taskBar.style.display = 'block';
+      if (actionBar) actionBar.style.display = 'none';
+    } else {
+      if (taskBar) taskBar.style.display = 'none';
+      if (actionBar) actionBar.style.display = 'flex';
+    }
+  } else {
+    el.innerHTML = `
+      <div class="hv2-empty hv2-empty-order">
+        <img src="./assets/orig/hall-empty-order.png" alt="暂时没有订单">
+        <div class="hv2-empty-title">暂时没有订单</div>
+        <div class="hv2-empty-sub">建议您持续保持在线或去「待抢单」抢一个</div>
+      </div>
+    `;
+    if (taskBar) taskBar.style.display = 'none';
+    if (actionBar) actionBar.style.display = 'flex';
+    closeHallTaskSheet();
+  }
+
+  if (toolBadge && toolDot) {
+    const showBadge = hasNewOrders || currentHallTab === 'new';
+    toolBadge.style.display = showBadge ? 'inline-block' : 'none';
+    toolDot.style.display = showBadge ? 'none' : 'block';
+  }
+  if (mainBtn) {
+    if (!isWorking && list.length > 0) {
+      mainBtn.textContent = '立即上线';
+      mainBtn.classList.add('online-cta');
+    } else {
+      mainBtn.textContent = '刷新订单';
+      mainBtn.classList.remove('online-cta');
+    }
+  }
+
+  const txt = document.getElementById('hall-status-txt');
+  const ico = document.getElementById('hall-status-ico');
+  if (txt) txt.textContent = isWorking ? '上线中' : '下线中';
+  if (ico) {
+    ico.innerHTML = isWorking
+      ? '<svg width="16" height="16" viewBox="0 0 18 18" fill="none"><circle cx="9" cy="9" r="8" fill="#18B846"/><path d="M5.2 9.2l2.5 2.5 5.1-5.2" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+      : '<svg width="16" height="16" viewBox="0 0 18 18" fill="none"><circle cx="9" cy="9" r="8" fill="#E63946"/><rect x="5" y="8" width="8" height="2" rx="1" fill="#FFFFFF"/></svg>';
+  }
+
+  const popTxt = document.getElementById('hv2-pop-txt');
+  const popIco = document.getElementById('hv2-pop-ico');
+  if (popTxt) popTxt.textContent = isWorking ? '下线' : '上线';
+  if (popIco) {
+    popIco.innerHTML = isWorking
+      ? '<svg width="20" height="20" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="9" fill="#E63946"/><rect x="5.5" y="9" width="9" height="2" rx="1" fill="#FFFFFF"/></svg>'
+      : '<svg width="20" height="20" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="9" fill="#18B846"/><path d="M5.8 10.2l2.8 2.8 5.6-5.7" stroke="#FFFFFF" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  }
+
+  if (navStack[navStack.length - 1] === 'hall') applyViewState();
 }
 
 function switchHallTab(tab) {
+  closeStatusPopover();
   currentHallTab = tab;
   renderHall();
 }
 
-function toggleWorkStatus() {
+function toggleStatusPopover(e) {
+  if (e) e.stopPropagation();
+  hallStatusPopoverOpen = !hallStatusPopoverOpen;
+  const mask = document.getElementById('hv2-popover-mask');
+  const pop = document.getElementById('hv2-status-popover');
+  if (mask) mask.classList.toggle('show', hallStatusPopoverOpen);
+  if (pop) pop.classList.toggle('show', hallStatusPopoverOpen);
+}
+
+function closeStatusPopover() {
+  hallStatusPopoverOpen = false;
+  const mask = document.getElementById('hv2-popover-mask');
+  const pop = document.getElementById('hv2-status-popover');
+  if (mask) mask.classList.remove('show');
+  if (pop) pop.classList.remove('show');
+}
+
+function confirmToggleWorkStatus() {
+  closeStatusPopover();
   isWorking = !isWorking;
-  const btn = document.getElementById('hall-status-btn');
-  const txt = document.getElementById('hall-status-txt');
-  btn.classList.toggle('off', !isWorking);
-  txt.textContent = isWorking ? '开工接单中' : '已收工休息';
-  showToast(isWorking ? '已切换为开工接单状态' : '已收工，暂停派单');
+  renderHall();
+  showToast(isWorking ? '已上线，开始为您推荐附近订单' : '已切换为下线中');
+}
+
+function handleHallMainBtn() {
+  if (!isWorking) {
+    isWorking = true;
+    renderHall();
+    showToast('已立即上线，开始接单');
+    return;
+  }
+  refreshHallOrders();
+}
+
+function handleGrabOrAdvance(tab, idx) {
+  if (tab === 'new' && !isWorking) {
+    showToast('当前为下线状态，请先点击上线');
+    toggleStatusPopover();
+    return;
+  }
+  advanceOrder(tab, idx);
+}
+
+function toggleWorkStatus() {
+  confirmToggleWorkStatus();
+}
+
+function openHallTaskSheet() {
+  hallTaskSheetOpen = true;
+  const mask = document.getElementById('hv2-sheet-mask');
+  const sheet = document.getElementById('hv2-sheet');
+  if (mask) mask.classList.add('show');
+  if (sheet) sheet.classList.add('show');
+}
+
+function closeHallTaskSheet() {
+  hallTaskSheetOpen = false;
+  const mask = document.getElementById('hv2-sheet-mask');
+  const sheet = document.getElementById('hv2-sheet');
+  if (mask) mask.classList.remove('show');
+  if (sheet) sheet.classList.remove('show');
+}
+
+function completeHallFaceTask() {
+  closeHallTaskSheet();
+  isWorking = true;
+  renderHall();
+  showToast('刷脸验证通过，已切换为上线中');
+}
+
+function refreshHallOrders() {
+  if (currentHallTab === 'new' && state.hallOrders.new.length === 0) {
+    state.hallOrders.new = JSON.parse(JSON.stringify(DEFAULT_DATA.hallOrders.new));
+    saveState();
+    renderHall();
+    showToast('已为您刷新 3 个附近新订单');
+    return;
+  }
+  showToast('订单列表已刷新');
+}
+
+function initHallSwipeSheet() {
+  const bar = document.getElementById('hv2-task-bar');
+  const handle = document.getElementById('hv2-sheet-handle');
+  let startY = 0;
+
+  if (bar) {
+    bar.addEventListener('pointerdown', (e) => { startY = e.clientY; });
+    bar.addEventListener('pointerup', (e) => {
+      if (startY - e.clientY > 18) openHallTaskSheet();
+    });
+  }
+  if (handle) {
+    handle.addEventListener('pointerdown', (e) => { startY = e.clientY; });
+    handle.addEventListener('pointerup', (e) => {
+      if (e.clientY - startY > 18) closeHallTaskSheet();
+    });
+  }
 }
 
 function advanceOrder(tab, idx) {
   const item = state.hallOrders[tab].splice(idx, 1)[0];
   if (!item) return;
   if (tab === 'new') {
-    item.tag = '待取货';
+    item.isNew = false;
+    item.recommended = false;
     state.hallOrders.pick.unshift(item);
-    showToast('抢单成功！请前往商家取货');
+    showToast('抢单成功！已移入「待取货」');
   } else if (tab === 'pick') {
-    item.tag = '配送中';
     state.hallOrders.deliver.unshift(item);
-    showToast('已确认取货，请注意骑行安全');
+    showToast('已确认取货！已移入「待送达」');
   } else {
     state.rider.todayOrders = Number(state.rider.todayOrders) + 1;
     const newBal = (parseFloat(state.rider.balance) + parseFloat(item.fee)).toFixed(2);
     state.rider.balance = newBal;
+    const distStr = item.dropDist ? `${item.dropDist}${item.dropUnit || 'km'}` : '1.6km';
     state.completedOrders.unshift({
       no: '#' + state.rider.todayOrders,
       shop: item.pick,
       time: '刚刚送达',
       fee: item.fee,
-      dist: '1.6km'
+      dist: distStr
     });
     showToast(`送达成功！配送费 +¥${item.fee}`);
   }
@@ -478,30 +742,172 @@ function advanceOrder(tab, idx) {
   renderAll();
 }
 
+// =========================================================
+// 今日订单 + 近 31 天下拉日历 (1:1 aligned to f_063 & f_095)
+// =========================================================
+const ORD_CAL_DAYS = [
+  null,
+  { key: '11-09', d: '9', done: 54, sub: '2', label: '11月9日' },
+  { key: '11-10', d: '10', done: 56, sub: '2', label: '11月10日' },
+  { key: '11-11', d: '11', done: 75, sub: '1', label: '11月11日' },
+  { key: '11-12', d: '12', done: 69, sub: '3', label: '11月12日' },
+  { key: '11-13', d: '13', done: 61, sub: '', label: '11月13日' },
+  { key: '11-14', d: '14', done: 55, sub: '', label: '11月14日' },
+
+  { key: '11-15', d: '15', done: 103, sub: '1', label: '11月15日' },
+  { key: '11-16', d: '16', done: 51, sub: '1', label: '11月16日' },
+  { key: '11-17', d: '17', done: 81, sub: '3', label: '11月17日' },
+  { key: '11-18', d: '18', done: 60, sub: '', label: '11月18日' },
+  { key: '11-19', d: '19', done: 48, sub: '2', label: '11月19日' },
+  { key: '11-20', d: '20', done: 68, sub: '', label: '11月20日' },
+  { key: '11-21', d: '21', done: 62, sub: '4', label: '11月21日' },
+
+  { key: '11-22', d: '22', done: 81, sub: '', label: '11月22日' },
+  { key: '11-23', d: '23', done: 70, sub: '1', label: '11月23日' },
+  { key: '11-24', d: '24', done: 60, sub: '', label: '11月24日' },
+  { key: '11-25', d: '25', done: 59, sub: '2', label: '11月25日' },
+  { key: '11-26', d: '26', done: 65, sub: '1', label: '11月26日' },
+  { key: '11-27', d: '27', done: 65, sub: '', label: '11月27日' },
+  { key: '11-28', d: '28', done: 3, sub: '', label: '11月28日' },
+
+  { key: '11-29', d: '29', done: 75, sub: '', label: '11月29日' },
+  { key: '11-30', d: '30', done: 68, sub: '1', label: '11月30日' },
+  { key: '12-01', d: '1', done: 61, sub: '', label: '12月1日' },
+  { key: '12-02', d: '2', done: 72, sub: '1', label: '12月2日' },
+  { key: '12-03', d: '3', done: 58, sub: '', label: '12月3日' },
+  { key: '12-04', d: '4', done: 67, sub: '', label: '12月4日' },
+  { key: '12-05', d: '5', done: 62, sub: '3', label: '12月5日' },
+
+  { key: '12-06', d: '6', done: 97, sub: '1', label: '12月6日' },
+  { key: '12-07', d: '7', done: 56, sub: '1', label: '12月7日' },
+  { key: '12-08', d: '8', done: 57, sub: '1', label: '12月8日' },
+  { key: '12-09', d: '今', done: 0, sub: '', label: '今日订单', isToday: true }
+];
+
+let ordActiveTab = 0;
+let ordNoticeClosed = false;
+let ordCalOpen = false;
+let ordSelectedKey = '12-09';
+
+function toggleOrdersCalendar(force) {
+  ordCalOpen = typeof force === 'boolean' ? force : !ordCalOpen;
+  renderOrders();
+}
+
+function selectOrdersDate(key) {
+  ordSelectedKey = key;
+  ordCalOpen = false;
+  renderOrders();
+}
+
+function switchOrdersTab(idx) {
+  ordActiveTab = idx;
+  renderOrders();
+}
+
+function closeOrdersNotice() {
+  ordNoticeClosed = true;
+  renderOrders();
+}
+
 function renderOrders() {
   const body = document.getElementById('orders-body');
-  body.innerHTML = `
-    <div class="sec-card" style="display:flex;justify-content:space-around;text-align:center;">
-      <div><div style="font-size:20px;font-weight:700;">${state.rider.todayOrders}</div><div style="font-size:12px;color:#8c8f94;margin-top:4px;">今日完成(单)</div></div>
-      <div><div style="font-size:20px;font-weight:700;color:#b8863b;">${state.rider.balance}</div><div style="font-size:12px;color:#8c8f94;margin-top:4px;">钱包余额(元)</div></div>
-      <div><div style="font-size:20px;font-weight:700;color:#25c28e;">100%</div><div style="font-size:12px;color:#8c8f94;margin-top:4px;">准时率</div></div>
-    </div>
-    ${state.completedOrders
-      .map(
-        (o) => `
-      <div class="sec-card">
-        <div style="display:flex;justify-content:space-between;align-items:center;">
-          <span style="font-weight:600;font-size:14.5px;">${o.no} ${o.shop}</span>
-          <span style="color:#b8863b;font-weight:600;font-size:15px;">+¥${o.fee}</span>
+  if (!body) return;
+  const curDay = ORD_CAL_DAYS.find((x) => x && x.key === ordSelectedKey) || ORD_CAL_DAYS[ORD_CAL_DAYS.length - 1];
+  const titleEl = document.getElementById('ord-nav-title');
+  const caretEl = document.getElementById('ord-caret');
+  if (titleEl) titleEl.textContent = curDay.isToday ? '今日订单' : curDay.label + '订单';
+  if (caretEl) caretEl.textContent = ordCalOpen ? '▴' : '▾';
+
+  const doneCnt = curDay.isToday ? Number(state.rider.todayOrders || 0) : curDay.done;
+  const cancelCnt = 0;
+  const transCnt = curDay.sub ? Number(curDay.sub) : 0;
+
+  const calCells = ORD_CAL_DAYS.map((item) => {
+    if (!item) return '<div class="ord-cal-cell empty"></div>';
+    const isOn = item.key === ordSelectedKey;
+    if (item.isToday) {
+      return `
+        <div class="ord-cal-cell${isOn ? ' on' : ''}" onclick="selectOrdersDate('${item.key}')">
+          <div class="ord-cal-today">今</div>
         </div>
-        <div style="display:flex;justify-content:space-between;margin-top:8px;font-size:12px;color:#8c8f94;">
-          <span>${o.time}</span>
-          <span>配送距离 ${o.dist}</span>
-        </div>
+      `;
+    }
+    return `
+      <div class="ord-cal-cell${isOn ? ' on' : ''}" onclick="selectOrdersDate('${item.key}')">
+        <div class="ord-cal-d">${item.d}</div>
+        <div class="ord-cal-stat"><b>${item.done}</b>${item.sub ? `<i>|</i><span>${item.sub}</span>` : ''}</div>
+      </div>
+    `;
+  }).join('');
+
+  const listHtml =
+    doneCnt === 0 || ordActiveTab !== 0
+      ? `
+      <div class="ord-empty-box">
+        <img class="ord-empty-img" src="./assets/orig/hall-empty-order.png" alt="暂无记录">
+        <div class="ord-empty-title">暂无记录</div>
+        <div class="ord-empty-sub">请选择有订单的日期查看</div>
+        <button class="ord-empty-btn" onclick="toggleOrdersCalendar(true)">选择日期</button>
       </div>
     `
-      )
-      .join('')}
+      : `
+      <div class="ord-hist-list">
+        <div class="ord-hist-summary">${curDay.label} 共完成 <b>${doneCnt}</b> 单${transCnt ? ` · 转单 ${transCnt} 单` : ''}</div>
+        ${state.completedOrders
+          .map(
+            (o) => `
+          <div class="ord-hist-card">
+            <div class="ord-hc-top">
+              <span class="ord-hc-shop">${o.no} ${o.shop}</span>
+              <span class="ord-hc-fee">+¥${o.fee}</span>
+            </div>
+            <div class="ord-hc-bot">
+              <span>${curDay.label} ${o.time.replace(/^今天\s*/, '')}</span>
+              <span>配送距离 ${o.dist}</span>
+            </div>
+          </div>
+        `
+          )
+          .join('')}
+      </div>
+    `;
+
+  body.innerHTML = `
+    ${
+      ordNoticeClosed
+        ? ''
+        : `
+      <div class="ord-notice">
+        <svg class="ord-notice-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#D97C2B" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+          <path d="M15.5 8.5a5 5 0 0 1 0 7"/>
+          <path d="M18.5 6a8.5 8.5 0 0 1 0 12"/>
+        </svg>
+        <span class="ord-notice-txt">为保护顾客隐私，历史订单的送达图片已隐...</span>
+        <span class="ord-notice-link" onclick="showToast('为保护顾客隐私，超 7 日历史订单送达照片已自动脱敏隐藏')">详情</span>
+        <span class="ord-notice-x" onclick="closeOrdersNotice()">×</span>
+      </div>
+    `
+    }
+    <div class="ord-tabs">
+      <div class="ord-tab${ordActiveTab === 0 ? ' on' : ''}" onclick="switchOrdersTab(0)">完成单 (${doneCnt})${ordActiveTab === 0 ? '<i></i>' : ''}</div>
+      <div class="ord-tab${ordActiveTab === 1 ? ' on' : ''}" onclick="switchOrdersTab(1)">取消单 (${cancelCnt})${ordActiveTab === 1 ? '<i></i>' : ''}</div>
+      <div class="ord-tab${ordActiveTab === 2 ? ' on' : ''}" onclick="switchOrdersTab(2)">转单 (${transCnt})${ordActiveTab === 2 ? '<i></i>' : ''}</div>
+    </div>
+    <div class="ord-content">${listHtml}</div>
+    ${
+      ordCalOpen
+        ? `
+      <div class="ord-cal-mask" onclick="toggleOrdersCalendar(false)"></div>
+      <div class="ord-cal-panel">
+        <div class="ord-cal-tip">可查看近31日的【完成单量、取消单量、转单量】</div>
+        <div class="ord-cal-wk"><span>日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span></div>
+        <div class="ord-cal-grid">${calCells}</div>
+      </div>
+    `
+        : ''
+    }
   `;
 }
 
@@ -619,6 +1025,21 @@ function showToast(msg) {
   toastTimer = setTimeout(() => el.classList.remove('show'), 2000);
 }
 
+// 3-page swipeable tool grid indicator sync
+function onGridScroll() {
+  const pager = document.getElementById('grid-pager');
+  const dots = document.querySelectorAll('#grid-dots i');
+  if (!pager || !dots.length) return;
+  const idx = Math.max(0, Math.min(dots.length - 1, Math.round(pager.scrollLeft / pager.clientWidth)));
+  dots.forEach((d, i) => d.classList.toggle('on', i === idx));
+}
+
+function jumpGridPage(idx) {
+  const pager = document.getElementById('grid-pager');
+  if (!pager) return;
+  pager.scrollTo({ left: idx * pager.clientWidth, behavior: 'smooth' });
+}
+
 // Register Service Worker for PWA offline support
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
@@ -626,11 +1047,201 @@ if ('serviceWorker' in navigator) {
   });
 }
 
-// Init + support ?view=income for direct preview
+// Draggable & edge-snapping Xiao-E Helper widget
+const HELPER_POS_KEY = 'fengniao_helper_pos_v1';
+
+function initDraggableHelper() {
+  const el = document.getElementById('helper-float');
+  const container = document.getElementById('view-work');
+  if (!el || !container) return;
+
+  const MIN_TOP = 54;
+  const BOTTOM_PAD = 16;
+
+  function getBounds() {
+    const rect = container.getBoundingClientRect();
+    const w = el.offsetWidth || 52;
+    const h = el.offsetHeight || 46;
+    return {
+      rect,
+      w,
+      h,
+      maxLeft: Math.max(0, rect.width - w),
+      maxTop: Math.max(MIN_TOP, rect.height - h - BOTTOM_PAD)
+    };
+  }
+
+  function applyPos(side, topPx, animate) {
+    const { maxLeft, maxTop } = getBounds();
+    const clampedTop = Math.max(MIN_TOP, Math.min(maxTop, topPx));
+    if (!animate) el.style.transition = 'none';
+    el.style.right = 'auto';
+    el.style.left = (side === 'left' ? 0 : maxLeft) + 'px';
+    el.style.top = clampedTop + 'px';
+    el.classList.toggle('dock-left', side === 'left');
+    el.classList.toggle('dock-right', side !== 'left');
+    if (!animate) {
+      el.offsetHeight; // force reflow
+      el.style.transition = '';
+    }
+  }
+
+  function restorePos() {
+    const { rect } = getBounds();
+    let saved = null;
+    try {
+      saved = JSON.parse(localStorage.getItem(HELPER_POS_KEY) || 'null');
+    } catch (_) {}
+    if (saved && typeof saved.topRatio === 'number') {
+      applyPos(saved.side === 'left' ? 'left' : 'right', saved.topRatio * rect.height, false);
+    } else {
+      // Default docked on right edge aligned over the bottom-right grid item
+      applyPos('right', Math.round(rect.height * 0.812), false);
+    }
+  }
+
+  let pointerId = null;
+  let startX = 0;
+  let startY = 0;
+  let origLeft = 0;
+  let origTop = 0;
+  let curLeft = 0;
+  let curTop = 0;
+  let moved = false;
+
+  el.addEventListener('pointerdown', (e) => {
+    if (e.button !== undefined && e.button !== 0) return;
+    const { rect } = getBounds();
+    const elRect = el.getBoundingClientRect();
+    pointerId = e.pointerId;
+    startX = e.clientX;
+    startY = e.clientY;
+    origLeft = elRect.left - rect.left;
+    origTop = elRect.top - rect.top;
+    curLeft = origLeft;
+    curTop = origTop;
+    moved = false;
+    el.style.right = 'auto';
+    el.style.left = origLeft + 'px';
+    el.style.top = origTop + 'px';
+    if (el.setPointerCapture) {
+      try { el.setPointerCapture(pointerId); } catch (_) {}
+    }
+  });
+
+  el.addEventListener('pointermove', (e) => {
+    if (pointerId === null || e.pointerId !== pointerId) return;
+    const dx = e.clientX - startX;
+    const dy = e.clientY - startY;
+    if (!moved && Math.hypot(dx, dy) >= 5) {
+      moved = true;
+      el.classList.add('dragging');
+      el.classList.remove('dock-left', 'dock-right');
+    }
+    if (!moved) return;
+    e.preventDefault();
+    const { maxLeft, maxTop } = getBounds();
+    curLeft = Math.max(0, Math.min(maxLeft, origLeft + dx));
+    curTop = Math.max(MIN_TOP, Math.min(maxTop, origTop + dy));
+    el.style.left = curLeft + 'px';
+    el.style.top = curTop + 'px';
+  });
+
+  function finishDrag(e) {
+    if (pointerId === null || e.pointerId !== pointerId) return;
+    if (el.releasePointerCapture) {
+      try { el.releasePointerCapture(pointerId); } catch (_) {}
+    }
+    pointerId = null;
+
+    if (!moved) {
+      if (typeof openPage === 'function') openPage('service');
+      return;
+    }
+
+    el.classList.remove('dragging');
+    const { rect, w } = getBounds();
+    const side = curLeft + w / 2 < rect.width / 2 ? 'left' : 'right';
+    applyPos(side, curTop, true);
+    try {
+      localStorage.setItem(
+        HELPER_POS_KEY,
+        JSON.stringify({ side, topRatio: Number((curTop / rect.height).toFixed(4)) })
+      );
+    } catch (_) {}
+  }
+
+  el.addEventListener('pointerup', finishDrag);
+  el.addEventListener('pointercancel', finishDrag);
+  window.addEventListener('resize', restorePos);
+
+  restorePos();
+}
+
+// Auto-rotating 2-slide promo banner on Workbench (电动车 <-> 肯德基套餐)
+let bannerSlideIdx = 1;
+let bannerTimer = null;
+
+function setBannerSlide(idx) {
+  bannerSlideIdx = idx % 2;
+  const track = document.getElementById('signin-track');
+  const dots = document.querySelectorAll('#signin-dots i');
+  if (track) track.style.transform = `translateX(${bannerSlideIdx === 0 ? '0%' : '-50%'})`;
+  dots.forEach((d, i) => d.classList.toggle('on', i === bannerSlideIdx));
+}
+
+function initBannerCarousel() {
+  setBannerSlide(1); // Start on KFC matching latest screenshot
+  if (bannerTimer) clearInterval(bannerTimer);
+  bannerTimer = setInterval(() => {
+    setBannerSlide((bannerSlideIdx + 1) % 2);
+  }, 3500);
+}
+
+// Init + support ?view=hall(&tab=deliver&sheet=1) / ?view=work / ?view=schedule
 renderAll();
+initDraggableHelper();
+initHallSwipeSheet();
+initBannerCarousel();
 const params = new URLSearchParams(location.search);
 const initView = params.get('view');
-if (initView && document.getElementById('view-' + initView)) {
-  navStack = initView === 'work' ? ['work'] : ['work', initView];
+const initTab = params.get('tab');
+if (initTab && ['new', 'pick', 'deliver'].includes(initTab)) {
+  currentHallTab = initTab;
+}
+if (params.get('online') === '0') {
+  isWorking = false;
+} else if (params.get('online') === '1') {
+  isWorking = true;
+}
+renderHall();
+if (params.get('popover') === '1') {
+  toggleStatusPopover();
+}
+if (params.get('sheet') === '1') {
+  const mask = document.getElementById('hv2-sheet-mask');
+  const sheet = document.getElementById('hv2-sheet');
+  if (mask) mask.classList.add('instant');
+  if (sheet) sheet.classList.add('instant');
+  openHallTaskSheet();
+}
+if (initView === 'schedule') {
+  window.addEventListener('DOMContentLoaded', () => {
+    if (params.get('expanded') === '1' && typeof toggleSchExpand === 'function') {
+      schExpanded = true;
+    }
+    if (typeof openPage === 'function') openPage('schedule');
+  });
+} else if (initView && document.getElementById('view-' + initView)) {
+  navStack =
+    initView === 'hall'
+      ? ['hall']
+      : initView === 'work'
+      ? ['hall', 'work']
+      : ['hall', 'work', initView];
+}
+if (params.get('cal') === '1') {
+  ordCalOpen = true;
+  renderOrders();
 }
 applyViewState();

@@ -6,36 +6,142 @@ let chatMessages = [
   { role: 'bot', text: '您好，我是蜂鸟骑士专属小饿助手。请问有什么配送、账单或设备问题需要帮助？' }
 ];
 
-function openPage(pageId) {
+let pageSubStack = [];
+let currentSubPage = null;
+
+function popSubPage() {
+  if (!pageSubStack.length) {
+    currentSubPage = null;
+    return false;
+  }
+  const prevId = pageSubStack.pop();
+  openPage(prevId, true);
+  return true;
+}
+
+function openPage(pageId, isBackNav) {
+  if (typeof cleanupFloatingOverlays === 'function') cleanupFloatingOverlays();
   const titleEl = document.getElementById('pg-title');
   const bodyEl = document.getElementById('pg-body');
   const actionEl = document.getElementById('pg-action');
   actionEl.textContent = '';
   actionEl.onclick = null;
 
+  const alreadyInPage = navStack[navStack.length - 1] === 'page';
+  if (!isBackNav) {
+    if (alreadyInPage && currentSubPage && currentSubPage !== pageId) {
+      pageSubStack.push(currentSubPage);
+    } else if (!alreadyInPage) {
+      pageSubStack = [];
+    }
+  }
+  currentSubPage = pageId;
+
   const r = state.rider;
+  const pfArrow = '<svg class="pf-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#c2c4c8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>';
   const pages = {
-    'station-rank': {
-      title: '站点排名',
+    profile: {
+      title: '个人信息',
       html: () => `
-        <div class="detail-hero">
-          <div class="detail-hero-label">${r.station} · 本月综合排名</div>
-          <div class="detail-hero-num">${r.rank}</div>
-          <div class="detail-hero-sub">超越本站 68% 骑士 · 距前 50 仅差 18 单</div>
-        </div>
-        <div class="sec-card">
-          <div class="sec-title">本站排行榜（前 5 名 + 我的位置）</div>
-          <div class="kv-row"><span class="k">🥇 No.1 张伟强</span><span class="v">1,892 单</span></div>
-          <div class="kv-row"><span class="k">🥈 No.2 马志刚</span><span class="v">1,810 单</span></div>
-          <div class="kv-row"><span class="k">🥉 No.3 王建军</span><span class="v">1,745 单</span></div>
-          <div class="kv-row"><span class="k">No.56 刘海涛</span><span class="v">1,126 单</span></div>
-          <div class="kv-row" style="background:#fff8ee;margin:4px -10px;padding:8px 10px;border-radius:8px;">
-            <span class="k" style="color:#b8863b;font-weight:600;">${r.rank} ${r.name}（我）</span>
-            <span class="v" style="color:#b8863b;font-weight:700;">1,108 单</span>
+        <div class="pf-wrap">
+          <div class="pf-group">
+            <div class="pf-row pf-avatar-row" onclick="showToast('当前使用官方认证骑士头像')">
+              <span class="pf-label">头像</span>
+              <div class="pf-right pf-right-noarrow">
+                <img class="pf-avatar" src="./assets/orig/avatar.png" alt="头像">
+              </div>
+            </div>
+            <div class="pf-row" onclick="showToast('实名认证：' + state.rider.name + '（已完成）')">
+              <span class="pf-label">实名认证</span>
+              <div class="pf-right">
+                <span class="pf-val">${r.name}</span>
+                <span class="pf-tag">已认证</span>
+                ${pfArrow}
+              </div>
+            </div>
+            <div class="pf-row" onclick="showToast('已复制骑士ID：1035540162')">
+              <span class="pf-label">骑士ID</span>
+              <div class="pf-right pf-right-noarrow">
+                <span class="pf-val">1035540162</span>
+              </div>
+            </div>
+            <div class="pf-row" onclick="showToast('当前登录手机号：132****2211')">
+              <span class="pf-label">登录手机号</span>
+              <div class="pf-right">
+                <span class="pf-val">132****2211</span>
+                ${pfArrow}
+              </div>
+            </div>
+            <div class="pf-row" onclick="showToast('已开启隐私虚拟号呼叫保护')">
+              <span class="pf-label">呼叫号码设置</span>
+              <div class="pf-right">
+                <span class="pf-val">132****2211</span>
+                ${pfArrow}
+              </div>
+            </div>
           </div>
-          <div class="kv-row"><span class="k">No.58 赵明辉</span><span class="v">1,095 单</span></div>
+
+          <div class="pf-group">
+            <div class="pf-row" onclick="showToast('当前佩戴：九星王者专属头像挂件')">
+              <span class="pf-label">头像挂件</span>
+              <div class="pf-right">${pfArrow}</div>
+            </div>
+          </div>
+
+          <div class="pf-group">
+            <div class="pf-row" onclick="openPage('health-cert')">
+              <span class="pf-label">健康证</span>
+              <div class="pf-right">
+                <span class="pf-val">未上传</span>
+                ${pfArrow}
+              </div>
+            </div>
+            <div class="pf-row" onclick="openPage('vehicle')">
+              <span class="pf-label">交通工具</span>
+              <div class="pf-right">
+                <span class="pf-val">未报备</span>
+                ${pfArrow}
+              </div>
+            </div>
+            <div class="pf-row" onclick="openPage('mall')">
+              <span class="pf-label">我的装备</span>
+              <div class="pf-right">${pfArrow}</div>
+            </div>
+          </div>
+
+          <div class="pf-group">
+            <div class="pf-row" onclick="showToast('所属站点：' + state.rider.station)">
+              <span class="pf-label">详细资料</span>
+              <div class="pf-right">${pfArrow}</div>
+            </div>
+            <div class="pf-row" onclick="showToast('暂未填写收货地址')">
+              <span class="pf-label">收货地址</span>
+              <div class="pf-right">
+                <span class="pf-val">未填写</span>
+                ${pfArrow}
+              </div>
+            </div>
+          </div>
         </div>
       `
+    },
+    'station-rank': {
+      title: '完单英雄榜',
+      html: () => renderStationRankHtml(r)
+    },
+    'monthly-stats': {
+      title: '月度统计',
+      html: () => renderMonthlyStatsHtml(),
+      after: () => {
+        const actionEl = document.getElementById('pg-action');
+        if (actionEl) {
+          actionEl.innerHTML = `<span class="ms-month-btn">${msPeriod === 'this' ? '本月' : '上月'} <small>▾</small></span>`;
+          actionEl.onclick = (e) => {
+            if (e) e.stopPropagation();
+            toggleMsDropdown();
+          };
+        }
+      }
     },
     medals: {
       title: '荣誉勋章',
@@ -79,27 +185,18 @@ function openPage(pageId) {
       `
     },
     dispatch: {
-      title: '我的派单分',
-      html: () => `
-        <div class="detail-hero">
-          <div class="detail-hero-label">当前派单分（高于本站 89% 骑士）</div>
-          <div class="detail-hero-num">${r.dispatchScore}</div>
-          <div class="detail-hero-sub">系统已为你开启「优质顺路单优先派发」</div>
-        </div>
-        <div class="sec-card">
-          <div class="sec-title">分数构成</div>
-          <div class="kv-row"><span class="k">履约准时分</span><span class="v pos">+520</span></div>
-          <div class="kv-row"><span class="k">出勤稳定分</span><span class="v pos">+384</span></div>
-          <div class="kv-row"><span class="k">顾客满意度分</span><span class="v pos">+310</span></div>
-          <div class="kv-row"><span class="k">九星王者段位加成</span><span class="v pos">+200</span></div>
-        </div>
-        <div class="sec-card">
-          <div class="sec-title">派单偏好设置</div>
-          <div class="kv-row"><span class="k">接全部指派单（单量更多）</span><span class="v pos">已开启</span></div>
-          <div class="kv-row"><span class="k">自动刷新抢单大厅</span><span class="v pos">已开启</span></div>
-          <div class="kv-row"><span class="k">同时最大背单量</span><span class="v">6 单</span></div>
-        </div>
-      `
+      title: '我的派单',
+      actionText: '统计规则',
+      actionFn: () => showToast('派单分由超时风险、顺路度与历史履约综合评定'),
+      html: () => renderDispatchHtml(r)
+    },
+    'wallet-history': {
+      title: '账单明细',
+      html: () => renderWalletHistoryHtml()
+    },
+    'income-plan': {
+      title: '收入方案',
+      html: () => renderIncomePlanHtml(r)
     },
     eval: {
       title: '服务评价',
@@ -215,7 +312,7 @@ function openPage(pageId) {
           <div class="kv-row"><span class="k">🧤 电动车把套加绒保暖手套</span><span class="v" style="color:#ff5f00;">¥29.9</span></div>
           <div class="kv-row"><span class="k">🪖 蜂鸟蓝牙智能语音头盔 Pro</span><span class="v" style="color:#ff5f00;">¥199</span></div>
           <div class="kv-row"><span class="k">📦 48L 加厚保温外卖箱</span><span class="v" style="color:#ff5f00;">¥68</span></div>
-          <button class="order-btn" style="margin-top:14px;" onclick="showToast('演示模式：已加入骑士装备购物车')">一键领券选购</button>
+          <button class="order-btn" style="margin-top:14px;" onclick="showToast('已领取装备优惠券并加入购物车')">一键领券选购</button>
         </div>
       `
     },
@@ -261,20 +358,24 @@ function openPage(pageId) {
       `
     },
     schedule: {
-      title: '我的排班',
-      html: () => `
-        <div class="sec-card">
-          <div class="sec-title">本周排班表（${r.station}）</div>
-          <div class="kv-row"><span class="k">周一（12.07 今日）</span><span class="v pos">09:00-21:00 · 正常出勤</span></div>
-          <div class="kv-row"><span class="k">周二（12.08）</span><span class="v">09:00-21:00</span></div>
-          <div class="kv-row"><span class="k">周三（12.09）</span><span class="v">09:00-21:00</span></div>
-          <div class="kv-row"><span class="k">周四（12.10）</span><span class="v" style="color:#0095ff;">调休</span></div>
-          <div class="kv-row"><span class="k">周五（12.11）</span><span class="v">09:00-21:00</span></div>
-          <div class="kv-row"><span class="k">周六（12.12）</span><span class="v">09:00-21:30（高峰班）</span></div>
-          <div class="kv-row"><span class="k">周日（12.13）</span><span class="v">09:00-21:30（高峰班）</span></div>
-          <button class="order-btn" style="margin-top:14px;" onclick="showToast('已提交调休申请，等待站长审批')">申请调休 / 换班</button>
-        </div>
-      `
+      title: '排班出勤数据',
+      html: () => renderScheduleHtml(),
+      after: () => {
+        const actionEl = document.getElementById('pg-action');
+        if (actionEl) {
+          actionEl.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="#1F2329"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>';
+          actionEl.onclick = (e) => {
+            if (e) e.stopPropagation();
+            toggleScheduleMenu();
+          };
+        }
+      }
+    },
+    leave: {
+      title: '我的请假',
+      actionText: '请假申请',
+      actionFn: () => showToast('当前暂无可申请的请假时段，如需请假请联系站长'),
+      html: () => renderLeaveHtml()
     },
     storm: {
       title: '橙色风暴',
@@ -381,7 +482,7 @@ function openPage(pageId) {
           <div class="kv-row"><span class="k">万达广场写字楼 1 号柜（120m）</span><span class="v pos">余 18 格</span></div>
           <div class="kv-row"><span class="k">吴忠市人民医院东门柜（680m）</span><span class="v pos">余 9 格</span></div>
           <div class="kv-row"><span class="k">朝阳小区北门 2 号柜（1.1km）</span><span class="v pos">余 24 格</span></div>
-          <button class="order-btn" style="margin-top:12px;" onclick="showToast('已打开扫码开柜相机（演示模式）')">扫码存餐 / 取件</button>
+          <button class="order-btn" style="margin-top:12px;" onclick="showToast('请对准智能柜屏幕二维码扫码开柜')">扫码存餐 / 取件</button>
         </div>
       `
     },
@@ -475,6 +576,10 @@ function openPage(pageId) {
   }
 
   titleEl.textContent = def.title;
+  if (def.actionText) {
+    actionEl.textContent = def.actionText;
+    actionEl.onclick = def.actionFn || null;
+  }
   bodyEl.innerHTML = def.html();
   go('page');
   if (def.after) def.after();
@@ -579,4 +684,794 @@ function openParsedModule(id) {
     ${rows}
     <button class="order-btn" style="margin-top:14px;" onclick="closeSheet()">关闭</button>
   `);
+}
+
+// =========================================================
+// 排班出勤数据 (2026.01 ~ 2026.12 Interactive Week / Month Calendar)
+// =========================================================
+const SCH_YEAR = 2026;
+let schExpanded = false;
+let schMonth = 12;       // Default 2026年12月 (supports 1..12)
+let schSelectedDay = 8;  // Default 2026-12-08
+
+const SCH_SHIFTS_TEMPLATE = [
+  { name: '午高峰', time: '10:30~13:30', targetTime: '2时0分', targetOrders: '5单', okH: 2, okM: 45, okO: 11, okCarryH: 1, okCarryM: 52 },
+  { name: '下午茶1', time: '13:30~15:30', targetTime: '1时30分', targetOrders: '2单', okH: 1, okM: 50, okO: 6, okCarryH: 1, okCarryM: 12 },
+  { name: '晚高峰', time: '17:30~20:00', targetTime: '2时0分', targetOrders: '4单', okH: 2, okM: 25, okO: 10, okCarryH: 1, okCarryM: 48 },
+  { name: '夜宵1', time: '20:00~22:00', targetTime: '1时30分', targetOrders: '2单', okH: 1, okM: 45, okO: 5, okCarryH: 1, okCarryM: 5 },
+  { name: '夜宵2', time: '22:00~00:00', targetTime: '1时30分', targetOrders: '2单', okH: 1, okM: 35, okO: 4, okCarryH: 0, okCarryM: 54 }
+];
+
+// Rule:
+// - 2026-01-01 .. 2026-11-06 => 'ok' (✓)
+// - 2026-11-07 .. 2026-12-09 => 'miss' (✗)
+// - 2026-12-10 .. 2026-12-31 => 'none' (default)
+function getSchDayStatus(year, month, day) {
+  if (year !== 2026) return 'none';
+  const mmdd = month * 100 + day;
+  if (mmdd >= 101 && mmdd <= 1106) return 'ok';
+  if (mmdd >= 1107 && mmdd <= 1209) return 'miss';
+  return 'none';
+}
+
+function getDaysInMonth(year, month) {
+  return new Date(year, month, 0).getDate();
+}
+
+function buildSchMonthCells(year, month) {
+  const daysCount = getDaysInMonth(year, month);
+  const firstDow = (new Date(year, month - 1, 1).getDay() + 6) % 7; // Mon=0 .. Sun=6
+  const cells = [];
+
+  for (let i = 0; i < firstDow; i++) {
+    cells.push(null);
+  }
+  for (let d = 1; d <= daysCount; d++) {
+    cells.push({ y: year, m: month, d, status: getSchDayStatus(year, month, d), muted: false });
+  }
+  const rem = cells.length % 7;
+  if (rem !== 0) {
+    const nextY = month === 12 ? year + 1 : year;
+    const nextM = month === 12 ? 1 : month + 1;
+    for (let d = 1; d <= 7 - rem; d++) {
+      cells.push({ y: nextY, m: nextM, d, status: getSchDayStatus(nextY, nextM, d), muted: true });
+    }
+  }
+  return cells;
+}
+
+function schMarkSvg(status, selected, muted) {
+  if (status === 'none') return '';
+  if (status === 'miss') {
+    const color = selected ? '#FFFFFF' : muted ? '#F2A3A3' : '#E64545';
+    return `<svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7"/></svg>`;
+  }
+  const color = selected ? '#FFFFFF' : muted ? '#96DFC3' : '#00A870';
+  return `<svg width="12" height="10" viewBox="0 0 14 11" fill="none" stroke="${color}" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M1.8 5.6L5.3 9.1L12.2 2"/></svg>`;
+}
+
+function renderScheduleHtml() {
+  const monthCells = buildSchMonthCells(SCH_YEAR, schMonth);
+  const selIdx = monthCells.findIndex((c) => c && !c.muted && c.d === schSelectedDay);
+  const weekStart = selIdx >= 0 ? Math.floor(selIdx / 7) * 7 : 0;
+  const weekCells = monthCells.slice(weekStart, weekStart + 7);
+  const visibleCells = schExpanded ? monthCells : weekCells;
+
+  const prevCls = schMonth <= 1 ? 'sch-month-btn dim' : 'sch-month-btn';
+  const nextCls = schMonth >= 12 ? 'sch-month-btn dim' : 'sch-month-btn';
+  const monthBar = schExpanded
+    ? `<div class="sch-month-bar">
+         <button class="${prevCls}" onclick="changeSchMonth(-1)" aria-label="上个月">◀</button>
+         <span class="sch-month-title">${SCH_YEAR}年${schMonth}月</span>
+         <button class="${nextCls}" onclick="changeSchMonth(1)" aria-label="下个月">▶</button>
+       </div>`
+    : '';
+
+  const daysHtml = visibleCells
+    .map((c) => {
+      if (!c) return '<div class="sch-day" style="pointer-events:none;"></div>';
+      const isSel = !c.muted && c.m === schMonth && c.d === schSelectedDay;
+      const cls = `sch-day${isSel ? ' selected' : ''}${c.muted ? ' muted' : ''}`;
+      const click =
+        c.y === SCH_YEAR
+          ? `onclick="selectSchDate(${c.m}, ${c.d})"`
+          : `onclick="showToast('${c.y}年${c.m}月${c.d}日 暂无排班数据')"`;
+      return `
+        <div class="${cls}" ${click}>
+          <div class="sch-day-num">${c.d}</div>
+          <div class="sch-day-mark">${schMarkSvg(c.status, isSel, c.muted)}</div>
+        </div>
+      `;
+    })
+    .join('');
+
+  const curStatus = getSchDayStatus(SCH_YEAR, schMonth, schSelectedDay);
+  const isOk = curStatus === 'ok';
+  const isMiss = curStatus === 'miss';
+
+  const cardsHtml = SCH_SHIFTS_TEMPLATE.map((s) => {
+    const h = isOk ? s.okH : 0;
+    const m = isOk ? s.okM : 0;
+    const o = isOk ? s.okO : 0;
+    const ch = isOk ? s.okCarryH : 0;
+    const cm = isOk ? s.okCarryM : 0;
+    const pct = isOk ? 100 : 0;
+    return `
+      <div class="sch-card">
+        <div class="sch-card-head">
+          <div class="sch-card-left">
+            <span class="sch-card-name">${s.name}</span>
+            <span class="sch-card-time">${s.time}</span>
+          </div>
+          <span class="sch-badge-gray">达标可得出勤分2分</span>
+        </div>
+        <div class="sch-metrics">
+          <div>
+            <div class="sch-m-lbl">时段有效在线时长</div>
+            <div class="sch-m-val"><b>${h}</b><span>时</span><b>${m}</b><span>分</span></div>
+            <div class="sch-prog-row">
+              <div class="sch-prog-track"><i style="width:${pct}%"></i></div>
+              <span class="sch-prog-target">${s.targetTime}</span>
+            </div>
+          </div>
+          <div>
+            <div class="sch-m-lbl">时段完成单量</div>
+            <div class="sch-m-val"><b>${o}</b><span>单</span></div>
+            <div class="sch-prog-row">
+              <div class="sch-prog-track"><i style="width:${pct}%"></i></div>
+              <span class="sch-prog-target">${s.targetOrders}</span>
+            </div>
+          </div>
+          <div>
+            <div class="sch-m-lbl">背单时长</div>
+            <div class="sch-m-val"><b>${ch}</b><span>时</span><b>${cm}</b><span>分</span></div>
+          </div>
+        </div>
+        <div class="sch-stat-bar">在线时长统计：${h}小时${m}分钟</div>
+      </div>
+    `;
+  }).join('');
+
+  const totalOrders = isOk ? 36 : 0;
+  const scoreBadge = isOk
+    ? '<span class="sch-badge-green">出勤分8/8分</span>'
+    : isMiss
+    ? '<span class="sch-badge-red">出勤分0/8分</span>'
+    : '<span class="sch-badge-gray">未排班</span>';
+
+  const summaryHtml = `
+    <div class="sch-card">
+      <div class="sch-card-head">
+        <div class="sch-card-left"><span class="sch-card-name">当日累计</span></div>
+        ${scoreBadge}
+      </div>
+      <div class="sch-m-lbl">完成单量</div>
+      <div class="sch-m-val"><b>${totalOrders}</b><span>单</span></div>
+    </div>
+  `;
+
+  const toggleSvg = schExpanded
+    ? '<svg width="16" height="10" viewBox="0 0 16 10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8l6-6 6 6"/></svg>'
+    : '<svg width="16" height="10" viewBox="0 0 16 10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 2l6 6 6-6"/></svg>';
+
+  return `
+    <div class="sch-wrap">
+      <div class="sch-cal-box">
+        ${monthBar}
+        <div class="sch-weekdays">
+          <span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span>
+        </div>
+        <div class="sch-days-grid">${daysHtml}</div>
+        <div class="sch-toggle" onclick="toggleSchExpand()" aria-label="展开或收起月历">${toggleSvg}</div>
+      </div>
+      <div class="sch-cards">
+        ${cardsHtml}
+        ${summaryHtml}
+      </div>
+    </div>
+  `;
+}
+
+function toggleSchExpand() {
+  schExpanded = !schExpanded;
+  const bodyEl = document.getElementById('pg-body');
+  if (bodyEl) bodyEl.innerHTML = renderScheduleHtml();
+}
+
+function changeSchMonth(delta) {
+  const next = schMonth + delta;
+  if (next < 1) {
+    showToast('已是 2026年1月');
+    return;
+  }
+  if (next > 12) {
+    showToast('已到 2026年12月');
+    return;
+  }
+  schMonth = next;
+  const maxDay = getDaysInMonth(SCH_YEAR, schMonth);
+  if (schSelectedDay > maxDay) schSelectedDay = maxDay;
+  const bodyEl = document.getElementById('pg-body');
+  if (bodyEl) bodyEl.innerHTML = renderScheduleHtml();
+}
+
+function selectSchDate(month, day) {
+  schMonth = month;
+  schSelectedDay = day;
+  const bodyEl = document.getElementById('pg-body');
+  if (bodyEl) bodyEl.innerHTML = renderScheduleHtml();
+}
+
+function selectSchDay(day) {
+  selectSchDate(schMonth, day);
+}
+
+// =========================================================
+// 账单明细 (1:1 aligned to f_017)
+// =========================================================
+let whSelectedDay = 9;
+const WH_WEEK_DAYS = [
+  { wk: '周四', d: 3 },
+  { wk: '周五', d: 4 },
+  { wk: '周六', d: 5 },
+  { wk: '周日', d: 6 },
+  { wk: '周一', d: 7 },
+  { wk: '周二', d: 8 },
+  { wk: '今日', d: 9 }
+];
+
+function renderWalletHistoryHtml() {
+  const cols = WH_WEEK_DAYS.map((item) => {
+    const on = item.d === whSelectedDay;
+    return `
+      <div class="wh-day${on ? ' on' : ''}" onclick="selectWhDay(${item.d})">
+        <div class="wh-wk">${item.wk}</div>
+        <div class="wh-num">${item.d}</div>
+      </div>
+    `;
+  }).join('');
+  return `
+    <div class="wh-wrap">
+      <div class="wh-cal">${cols}</div>
+      <div class="wh-empty">
+        <img src="./assets/orig/hall-empty-order.png" alt="暂无明细">
+        <div class="wh-empty-txt">暂无明细</div>
+      </div>
+    </div>
+  `;
+}
+
+function selectWhDay(d) {
+  whSelectedDay = d;
+  const bodyEl = document.getElementById('pg-body');
+  if (bodyEl) bodyEl.innerHTML = renderWalletHistoryHtml();
+}
+
+// =========================================================
+// 收入方案 (1:1 aligned to f_061)
+// =========================================================
+const INCOME_PLANS = [
+  { title: '2026年12月代理商收入方案', active: true, confirm: '2026年11月30日 15:55', period: '2026-12-01 00:00:00 ~ 长期生效' },
+  { title: '2026年11月代理商收入方案', active: false, confirm: '2026年10月31日 12:27', period: '2026-11-01 00:00:00 ~ 2026-11-30 23:59:59' },
+  { title: '2026年10月代理商收入方案', active: false, confirm: '2026年09月30日 14:31', period: '2026-10-01 00:00:00 ~ 2026-10-31 23:59:59' },
+  { title: '2026年09月代理商收入方案', active: false, confirm: '2026年08月31日 12:37', period: '2026-09-01 00:00:00 ~ 2026-09-30 23:59:59' },
+  { title: '2026年08月代理商收入方案', active: false, confirm: '2026年07月31日 12:55', period: '2026-08-01 00:00:00 ~ 2026-08-31 23:59:59' },
+  { title: '2026年07月代理商收入方案', active: false, confirm: '2026年06月30日 16:12', period: '2026-07-01 00:00:00 ~ 2026-07-31 23:59:59' },
+  { title: '2026年06月代理商收入方案', active: false, confirm: '2026年05月31日 11:40', period: '2026-06-01 00:00:00 ~ 2026-06-30 23:59:59' },
+  { title: '2026年05月代理商收入方案', active: false, confirm: '2026年04月30日 15:08', period: '2026-05-01 00:00:00 ~ 2026-05-31 23:59:59' },
+  { title: '2026年04月代理商收入方案', active: false, confirm: '2026年03月31日 14:22', period: '2026-04-01 00:00:00 ~ 2026-04-30 23:59:59' },
+  { title: '2026年03月代理商收入方案', active: false, confirm: '2026年02月28日 17:19', period: '2026-03-01 00:00:00 ~ 2026-03-31 23:59:59' },
+  { title: '2026年02月代理商收入方案', active: false, confirm: '2026年01月31日 13:45', period: '2026-02-01 00:00:00 ~ 2026-02-28 23:59:59' },
+  { title: '2026年01月代理商收入方案', active: false, confirm: '2025年12月31日 18:05', period: '2026-01-01 00:00:00 ~ 2026-01-31 23:59:59' }
+];
+
+function renderIncomePlanHtml(r) {
+  return `<div class="ip-wrap">${INCOME_PLANS.map(
+    (p) => `
+    <div class="ip-card" onclick="openPlanSheet()">
+      <div class="ip-head">
+        <span class="ip-title">${p.title}</span>
+        <span class="ip-status ${p.active ? 'active' : 'expired'}">
+          <i></i>${p.active ? '生效中' : '已失效'}<small>›</small>
+        </span>
+      </div>
+      <div class="ip-line">签约站点：${r.station}</div>
+      <div class="ip-line">确认时间：${p.confirm}</div>
+      <div class="ip-line">生效周期：${p.period}</div>
+    </div>
+  `
+  ).join('')}</div>`;
+}
+
+// =========================================================
+// 我的派单 (1:1 aligned to f_099 & f_106)
+// =========================================================
+const DISPATCH_FAQS = [
+  { q: '如何接到更多单', a: '保持在线时长、优先停靠单量热力图高单区，并保持高准时率与低拒单率，系统会优先派发顺路单。' },
+  { q: '为什么派给别人，不派给我', a: '系统会综合评估当前位置距离、背单顺路程度、预计超时风险与派单分，将订单派给综合最优骑士。' },
+  { q: '为什么派单的取货距离远', a: '当附近商家出餐集中或周边空闲运力较少时，系统会扩大调度半径以保障整体单量供给。' },
+  { q: '为什么手上的单没完成，又派新单', a: '系统检测到新订单与您当前配送路线高度顺路且时间充裕，合并顺路派单可帮您提升单位小时收入。' }
+];
+let dispatchFaqOpen = -1;
+
+function toggleDispatchFaq(idx) {
+  dispatchFaqOpen = dispatchFaqOpen === idx ? -1 : idx;
+  const bodyEl = document.getElementById('pg-body');
+  if (bodyEl) bodyEl.innerHTML = renderDispatchHtml(state.rider);
+}
+
+function renderDispatchHtml(r) {
+  const faqHtml = DISPATCH_FAQS.map((item, idx) => {
+    const open = dispatchFaqOpen === idx;
+    return `
+      <div class="dp-faq-item" onclick="toggleDispatchFaq(${idx})">
+        <div class="dp-faq-q">
+          <span>${item.q}</span>
+          <svg class="dp-faq-arrow${open ? ' open' : ''}" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#8C9199" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+        </div>
+        ${open ? `<div class="dp-faq-a">${item.a}</div>` : ''}
+      </div>
+    `;
+  }).join('');
+
+  return `
+    <div class="dp-wrap">
+      <!-- Card 1: Score Ring & Metrics -->
+      <div class="dp-card dp-card-top">
+        <div class="dp-score-row">
+          <div class="dp-ring-box" onclick="showToast('当前派单分 ${r.dispatchScore}，位列区域前 10%')">
+            <svg viewBox="0 0 120 120" width="106" height="106">
+              <defs>
+                <linearGradient id="dpBlueGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#0052FF"/>
+                  <stop offset="100%" stop-color="#408BFF"/>
+                </linearGradient>
+              </defs>
+              <circle cx="60" cy="60" r="52" fill="none" stroke="#EDEFF2" stroke-width="4.2"/>
+              <circle cx="60" cy="60" r="52" fill="none" stroke="url(#dpBlueGrad)" stroke-width="4.8" stroke-linecap="round" stroke-dasharray="78 327" transform="rotate(85 60 60)"/>
+            </svg>
+            <div class="dp-ring-center">
+              <div class="dp-ring-num">${r.dispatchScore}</div>
+              <div class="dp-ring-lbl">派单分 ›</div>
+            </div>
+          </div>
+          <div class="dp-kv-list">
+            <div class="dp-kv"><span>派单分排名</span><b>前10%</b></div>
+            <div class="dp-kv"><span>今日派单</span><b>${Number(r.todayOrders || 0)}单</b></div>
+            <div class="dp-kv"><span>今日上线</span><b>0小时0分</b></div>
+          </div>
+        </div>
+        <div class="dp-status-bar">正常派单中，正在持续为您派单</div>
+      </div>
+
+      <!-- Card 2: Time Slot Dispatch -->
+      <div class="dp-card">
+        <div class="dp-sec-head">
+          <span class="dp-sec-title">时段派单 (00:00~02:00)</span>
+          <span class="dp-sec-link" onclick="showToast('今日全天 12 个派单时段数据正常')">今日所有时段 ›</span>
+        </div>
+        <div class="dp-slot-grid">
+          <div class="dp-slot-col">
+            <div class="dp-slot-lbl">时段派单</div>
+            <div class="dp-slot-val"><b>0</b><span>单</span></div>
+          </div>
+          <div class="dp-slot-col">
+            <div class="dp-slot-lbl">时段上线</div>
+            <div class="dp-slot-val"><b>0</b><span>小时</span><b>0</b><span>分</span></div>
+          </div>
+        </div>
+        <div class="dp-encourage">
+          <div class="dp-enc-txt">非常棒！你的派单分在当前区域排名靠前，请耐心等待派单哦~</div>
+          <img class="dp-enc-img" src="./assets/orig/dispatch-rider.png" alt="骑士">
+        </div>
+      </div>
+
+      <!-- Card 3: Dispatch Rules Comparison Table -->
+      <div class="dp-card">
+        <div class="dp-sec-title">派单规则</div>
+        <div class="dp-rule-desc">
+          系统会派单给最适合接这单的骑士，核心有三个评价标准：<b>超时风险低、更顺路、派单分高。</b>人工不可干预哦！
+        </div>
+        <div class="dp-table">
+          <div class="dp-col dp-col-l">
+            <div class="dp-td dp-th-l">被派单骑士</div>
+            <div class="dp-td dp-td-l"><b>超时风险低</b><span>保障订单准时达</span></div>
+            <div class="dp-td dp-td-l dp-alt"><b>更顺路</b><span>骑手省路配送快</span></div>
+            <div class="dp-td dp-td-l"><b>派单分高</b><span>高分骑士权益</span></div>
+          </div>
+          <div class="dp-col dp-col-r">
+            <div class="dp-td dp-th-r">其他骑士</div>
+            <div class="dp-td dp-td-r">可能超时</div>
+            <div class="dp-td dp-td-r dp-alt">不太顺路</div>
+            <div class="dp-td dp-td-r">派单分低</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card 4: FAQ Accordion -->
+      <div class="dp-card">
+        <div class="dp-sec-title" style="margin-bottom:6px;">常见问题</div>
+        ${faqHtml}
+      </div>
+    </div>
+  `;
+}
+
+// =========================================================
+// 排班页右上角 ... 气泡菜单 (1:1 aligned to f_036) & 我的请假 (1:1 aligned to f_039)
+// =========================================================
+let schMenuOpen = false;
+
+function toggleScheduleMenu(force) {
+  schMenuOpen = typeof force === 'boolean' ? force : !schMenuOpen;
+  let mask = document.getElementById('sch-pop-mask');
+  let pop = document.getElementById('sch-pop-menu');
+  if (!schMenuOpen) {
+    if (mask) mask.remove();
+    if (pop) pop.remove();
+    return;
+  }
+  const viewPage = document.getElementById('view-page');
+  if (!viewPage) return;
+  if (!mask) {
+    mask = document.createElement('div');
+    mask.id = 'sch-pop-mask';
+    mask.className = 'sch-pop-mask';
+    mask.onclick = () => toggleScheduleMenu(false);
+    viewPage.appendChild(mask);
+  }
+  if (!pop) {
+    pop = document.createElement('div');
+    pop.id = 'sch-pop-menu';
+    pop.className = 'sch-pop-menu';
+    pop.innerHTML = `
+      <div class="sch-pop-arrow"></div>
+      <div class="sch-pop-item" onclick="toggleScheduleMenu(false); openPage('leave');">请假</div>
+      <div class="sch-pop-div"></div>
+      <div class="sch-pop-item" onclick="toggleScheduleMenu(false); showToast('排班说明：每个达标时段可获得对应出勤分');">说明</div>
+    `;
+    viewPage.appendChild(pop);
+  }
+}
+
+const LEAVE_TABS = ['待审批', '已通过', '未通过', '已撤回'];
+let leaveTabIdx = 0;
+
+function switchLeaveTab(idx) {
+  leaveTabIdx = idx;
+  const bodyEl = document.getElementById('pg-body');
+  if (bodyEl) bodyEl.innerHTML = renderLeaveHtml();
+}
+
+function renderLeaveHtml() {
+  const tabsHtml = LEAVE_TABS.map(
+    (lbl, i) => `
+      <div class="lv-tab${i === leaveTabIdx ? ' on' : ''}" onclick="switchLeaveTab(${i})">
+        <span>${lbl}</span>
+        ${i === leaveTabIdx ? '<i class="lv-tab-line"></i>' : ''}
+      </div>
+    `
+  ).join('');
+
+  return `
+    <div class="lv-wrap">
+      <div class="lv-tabs">${tabsHtml}</div>
+      <div class="lv-body">
+        <div class="lv-empty">暂无更多记录</div>
+      </div>
+      <div class="lv-footer">
+        <button class="lv-btn" onclick="showToast('正在联系 ${state.rider.station} 站长（138****6608）')">联系站长</button>
+      </div>
+    </div>
+  `;
+}
+
+// =========================================================
+// 月度统计 (1:1 aligned to f_067 & f_073)
+// =========================================================
+const MONTHLY_STATS_DATA = {
+  this: {
+    done: 473, timeout: 3, fraud: 0, severeTimeout: 0, cancel: 0,
+    vArrive: 15, vPick: 8, vDeliver: 3,
+    fLoc: 0, fSlow: 0, fNoAns: 0, fAddr: 0,
+    onTime: '99.37', avgMin: 23
+  },
+  last: {
+    done: 1682, timeout: 5, fraud: 0, severeTimeout: 0, cancel: 1,
+    vArrive: 9, vPick: 4, vDeliver: 2,
+    fLoc: 0, fSlow: 0, fNoAns: 0, fAddr: 0,
+    onTime: '99.70', avgMin: 22
+  }
+};
+let msPeriod = 'this';
+let msDropOpen = false;
+
+function toggleMsDropdown(force) {
+  msDropOpen = typeof force === 'boolean' ? force : !msDropOpen;
+  let mask = document.getElementById('ms-drop-mask');
+  let pop = document.getElementById('ms-drop-menu');
+  if (!msDropOpen) {
+    if (mask) mask.remove();
+    if (pop) pop.remove();
+    return;
+  }
+  const viewPage = document.getElementById('view-page');
+  if (!viewPage) return;
+  mask = document.createElement('div');
+  mask.id = 'ms-drop-mask';
+  mask.className = 'sch-pop-mask';
+  mask.onclick = () => toggleMsDropdown(false);
+  viewPage.appendChild(mask);
+
+  pop = document.createElement('div');
+  pop.id = 'ms-drop-menu';
+  pop.className = 'ms-drop-menu';
+  pop.innerHTML = `
+    <div class="ms-drop-item${msPeriod === 'this' ? ' on' : ''}" onclick="selectMsPeriod('this')">本月</div>
+    <div class="ms-drop-div"></div>
+    <div class="ms-drop-item${msPeriod === 'last' ? ' on' : ''}" onclick="selectMsPeriod('last')">上月</div>
+  `;
+  viewPage.appendChild(pop);
+}
+
+function selectMsPeriod(p) {
+  msPeriod = p;
+  toggleMsDropdown(false);
+  const actionEl = document.getElementById('pg-action');
+  if (actionEl) actionEl.innerHTML = `<span class="ms-month-btn">${msPeriod === 'this' ? '本月' : '上月'} <small>▾</small></span>`;
+  const bodyEl = document.getElementById('pg-body');
+  if (bodyEl) bodyEl.innerHTML = renderMonthlyStatsHtml();
+}
+
+function renderMonthlyStatsHtml() {
+  const d = MONTHLY_STATS_DATA[msPeriod];
+  return `
+    <div class="ms-wrap">
+      <div class="ms-notice">
+        <svg class="ms-notice-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#666666" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+          <path d="M15.5 8.5a5 5 0 0 1 0 7"/>
+        </svg>
+        <div class="ms-notice-txt">因系统服务升级，数据会存在延迟。请转排行榜/违规申诉明细等服务中查看相关单量统计。</div>
+      </div>
+
+      <div class="ms-panel">
+        <!-- Section 1: 单量 -->
+        <div class="ms-sec">
+          <div class="ms-sec-head">
+            <span class="ms-sec-title">单量</span>
+            <span class="ms-sec-link" onclick="showToast('统计口径：含本月已妥投及异常取消订单')">查看说明 ›</span>
+          </div>
+          <div class="ms-grid-3 ms-vol-grid">
+            <div class="ms-col">
+              <div class="ms-num"><b>${d.done}</b><span>单</span></div>
+              <div class="ms-lbl">已完成</div>
+            </div>
+            <div class="ms-col ms-sub-col">
+              <div class="ms-sub-row"><em class="red">${d.timeout}</em> 单超时</div>
+              <div class="ms-sub-row"><em>${d.fraud}</em> 单欺诈</div>
+              <div class="ms-sub-row"><em>${d.severeTimeout}</em> 单严重超时</div>
+            </div>
+            <div class="ms-col ms-border-l">
+              <div class="ms-num muted"><b>${d.cancel}</b><span>单</span></div>
+              <div class="ms-lbl">异常取消</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Section 2: 违规操作 -->
+        <div class="ms-sec">
+          <div class="ms-sec-head">
+            <span class="ms-sec-title">违规操作</span>
+            <span class="ms-sec-link" onclick="showToast('可在违规申诉中心查看每笔到店/取货/送达明细')">查看明细 ›</span>
+          </div>
+          <div class="ms-grid-3">
+            <div class="ms-col">
+              <div class="ms-num red"><b>${d.vArrive}</b><span>单</span></div>
+              <div class="ms-lbl">违规到店</div>
+            </div>
+            <div class="ms-col ms-border-l">
+              <div class="ms-num red"><b>${d.vPick}</b><span>单</span></div>
+              <div class="ms-lbl">违规取货</div>
+            </div>
+            <div class="ms-col ms-border-l">
+              <div class="ms-num red"><b>${d.vDeliver}</b><span>单</span></div>
+              <div class="ms-lbl">违规送达</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Section 3: 虚假报备 -->
+        <div class="ms-sec">
+          <div class="ms-sec-head">
+            <span class="ms-sec-title">虚假报备</span>
+            <span class="ms-sec-link" onclick="showToast('本月暂无虚假报备记录，继续保持！')">查看明细 ›</span>
+          </div>
+          <div class="ms-grid-4">
+            <div class="ms-col">
+              <div class="ms-num muted"><b>${d.fLoc}</b><span>单</span></div>
+              <div class="ms-lbl">用户定位不准</div>
+            </div>
+            <div class="ms-col ms-border-l">
+              <div class="ms-num muted"><b>${d.fSlow}</b><span>单</span></div>
+              <div class="ms-lbl">出餐慢</div>
+            </div>
+            <div class="ms-col ms-border-l">
+              <div class="ms-num muted"><b>${d.fNoAns}</b><span>单</span></div>
+              <div class="ms-lbl">联系不上用户</div>
+            </div>
+            <div class="ms-col ms-border-l">
+              <div class="ms-num muted"><b>${d.fAddr}</b><span>单</span></div>
+              <div class="ms-lbl">用户修改地址</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Section 4: 配送质量 -->
+        <div class="ms-sec ms-sec-last">
+          <div class="ms-sec-head">
+            <span class="ms-sec-title">配送质量</span>
+            <span class="ms-sec-link" onclick="showToast('准时率 = 准时送达单量 / 总已完成单量')">查看说明 ›</span>
+          </div>
+          <div class="ms-grid-2">
+            <div class="ms-col">
+              <div class="ms-num"><b>${d.onTime}</b><span>%</span></div>
+              <div class="ms-lbl">配送准时率</div>
+            </div>
+            <div class="ms-col ms-border-l">
+              <div class="ms-num"><b>${d.avgMin}</b><span>分钟</span></div>
+              <div class="ms-lbl">平均配送时长</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+// =========================================================
+// 完单英雄榜 (1:1 aligned to f_119)
+// =========================================================
+const RANK_BOARD_DATA = {
+  day: {
+    colLabel: '日订单',
+    myOrders: 57,
+    myRank: 34,
+    list: [
+      { rank: 1, name: '*洋', tier: '七星星辰', orders: 94 },
+      { rank: 2, name: '*锐', tier: '九星王者', orders: 84 },
+      { rank: 3, name: '*凯歌', tier: '七星星辰', orders: 82 },
+      { rank: 4, name: '*铭皓', tier: '八星天枢', orders: 81 },
+      { rank: 5, name: '*正男', tier: '六星辉煌', orders: 80 },
+      { rank: 6, name: '*学丽', tier: '八星天枢', orders: 77 },
+      { rank: 7, name: '*海涛', tier: '七星星辰', orders: 75 },
+      { rank: 8, name: '*志刚', tier: '八星天枢', orders: 72 }
+    ]
+  },
+  week: {
+    colLabel: '周订单',
+    myOrders: 398,
+    myRank: 29,
+    list: [
+      { rank: 1, name: '*洋', tier: '七星星辰', orders: 612 },
+      { rank: 2, name: '*锐', tier: '九星王者', orders: 589 },
+      { rank: 3, name: '*凯歌', tier: '七星星辰', orders: 564 },
+      { rank: 4, name: '*铭皓', tier: '八星天枢', orders: 541 },
+      { rank: 5, name: '*正男', tier: '六星辉煌', orders: 528 },
+      { rank: 6, name: '*学丽', tier: '八星天枢', orders: 503 }
+    ]
+  },
+  month: {
+    colLabel: '月订单',
+    myOrders: 1682,
+    myRank: 34,
+    list: [
+      { rank: 1, name: '*洋', tier: '七星星辰', orders: 2418 },
+      { rank: 2, name: '*锐', tier: '九星王者', orders: 2305 },
+      { rank: 3, name: '*凯歌', tier: '七星星辰', orders: 2219 },
+      { rank: 4, name: '*铭皓', tier: '八星天枢', orders: 2140 },
+      { rank: 5, name: '*正男', tier: '六星辉煌', orders: 2088 },
+      { rank: 6, name: '*学丽', tier: '八星天枢', orders: 1974 }
+    ]
+  }
+};
+let rankTab = 'day';
+
+function switchRankTab(t) {
+  rankTab = t;
+  const bodyEl = document.getElementById('pg-body');
+  if (bodyEl) bodyEl.innerHTML = renderStationRankHtml(state.rider);
+}
+
+function renderStationRankHtml(r) {
+  const board = RANK_BOARD_DATA[rankTab];
+  const rowsHtml = board.list
+    .map((item) => {
+      const badgeHtml =
+        item.rank <= 3
+          ? `<img class="rk-crown" src="./assets/orig/rank-crown-${item.rank}.png" alt="${item.rank}">`
+          : `<span class="rk-num-badge">${item.rank}</span>`;
+      return `
+        <div class="rk-row">
+          <div class="rk-c-rank">${badgeHtml}</div>
+          <div class="rk-c-user">
+            <div class="rk-u-name">${item.name}</div>
+            <div class="rk-u-tier">${item.tier}</div>
+          </div>
+          <div class="rk-c-ord"><b>${item.orders}</b><span>单</span></div>
+        </div>
+      `;
+    })
+    .join('');
+
+  const myRankNum = String(r.rank || 'No.34').replace(/^No\./i, '') || board.myRank;
+  return `
+    <div class="rk-wrap">
+      <div class="rk-hero">
+        <div class="rk-nav">
+          <button class="rk-back" onclick="back()" aria-label="返回">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1F2329" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+          </button>
+          <button class="rk-hist-btn" onclick="showToast('近 30 日历史最高排名：站点 No.12')">我的历史榜</button>
+        </div>
+        <div class="rk-hero-main">
+          <div class="rk-hero-left">
+            <div class="rk-hero-title">完单英雄榜</div>
+            <div class="rk-hero-pill" onclick="showToast('完单英雄榜按站点专送骑士有效完单量实时统计')">
+              <span>吴忠利通站/专送骑士</span>
+              <i>|</i>
+              <span>统计规则 ›</span>
+            </div>
+          </div>
+          <img class="rk-trophy" src="./assets/orig/rank-trophy.png" alt="奖杯">
+        </div>
+      </div>
+
+      <div class="rk-card">
+        <div class="rk-tabs">
+          <div class="rk-tab${rankTab === 'day' ? ' on' : ''}" onclick="switchRankTab('day')"><span>今日榜</span>${rankTab === 'day' ? '<i></i>' : ''}</div>
+          <div class="rk-tab${rankTab === 'week' ? ' on' : ''}" onclick="switchRankTab('week')"><span>周榜</span>${rankTab === 'week' ? '<i></i>' : ''}</div>
+          <div class="rk-tab${rankTab === 'month' ? ' on' : ''}" onclick="switchRankTab('month')"><span>月榜</span>${rankTab === 'month' ? '<i></i>' : ''}</div>
+        </div>
+        <div class="rk-update-bar">数据更新至2026.12.09 00:38</div>
+        <div class="rk-th">
+          <span class="rk-th-rank">排名</span>
+          <span class="rk-th-user">骑士姓名(段位)</span>
+          <span class="rk-th-ord">${board.colLabel}</span>
+        </div>
+        <div class="rk-list">${rowsHtml}</div>
+      </div>
+
+      <div class="rk-footer">
+        <div class="rk-me-rank"><span class="rk-num-badge">${myRankNum}</span></div>
+        <div class="rk-me-info">
+          <div class="rk-me-name">${r.name}</div>
+          <div class="rk-me-tier">${r.tier}</div>
+          <div class="rk-me-best" onclick="showToast('单日最高纪录：2026年11月15日 完成 103 单')">单日最高103单 <span class="rk-q-ico">?</span></div>
+        </div>
+        <div class="rk-me-ord"><b>${board.myOrders}</b><span>单</span></div>
+        <button class="rk-share-btn" onclick="showToast('已生成完单英雄榜战绩海报，可分享至微信')">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
+            <polyline points="15 3 21 3 21 9"/>
+            <line x1="10" y1="14" x2="21" y2="3"/>
+          </svg>
+          <span>分享</span>
+        </button>
+      </div>
+    </div>
+  `;
+}
+
+// Instant initial render when ?view=... is passed
+if (typeof initView !== 'undefined' && initView === 'schedule') {
+  const mParam = parseInt(params.get('month') || '', 10);
+  const dParam = parseInt(params.get('day') || '', 10);
+  if (mParam >= 1 && mParam <= 12) schMonth = mParam;
+  if (dParam >= 1 && dParam <= getDaysInMonth(SCH_YEAR, schMonth)) schSelectedDay = dParam;
+  if (params.get('expanded') === '1') schExpanded = true;
+  openPage('schedule');
+  if (params.get('menu') === '1') toggleScheduleMenu(true);
+} else if (typeof initView !== 'undefined' && ['profile', 'wallet-history', 'income-plan', 'dispatch', 'leave', 'monthly-stats', 'station-rank'].includes(initView)) {
+  openPage(initView);
 }
