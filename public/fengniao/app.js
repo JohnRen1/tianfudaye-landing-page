@@ -218,6 +218,12 @@ const DEFAULT_DATA = {
   rankOverrides: {},
   ordCalOverrides: {},
   incomePlanOverrides: {},
+  withdrawMeta: {
+    balance: '0.00',
+    account: '暂未添加提现账户',
+    maxLimit: '10000.00',
+    arrivalTip: '提现金额预计 3-5 个工作日内到账'
+  },
   watermarkSettings: {
     mode: 'biz',
     format: 'id',
@@ -316,6 +322,10 @@ function loadState() {
       if (!parsed.rankOverrides) parsed.rankOverrides = {};
       if (!parsed.ordCalOverrides) parsed.ordCalOverrides = {};
       if (!parsed.incomePlanOverrides) parsed.incomePlanOverrides = {};
+      if (!parsed.withdrawMeta) {
+        parsed.withdrawMeta = { balance: '0.00', account: '暂未添加提现账户', maxLimit: '10000.00', arrivalTip: '提现金额预计 3-5 个工作日内到账' };
+      }
+      if (parsed.withdrawMeta.balance === undefined) parsed.withdrawMeta.balance = '0.00';
       if (parsed.rider.bellCount === undefined) parsed.rider.bellCount = 26;
       if (!parsed.rider.riderId) parsed.rider.riderId = '1035540162';
       if (!parsed.rider.phone) parsed.rider.phone = '132****2211';
@@ -514,6 +524,7 @@ function renderAll() {
     bellEl.textContent = cnt > 99 ? '99+' : String(cnt);
     bellEl.style.display = cnt > 0 ? 'inline-flex' : 'none';
   }
+  renderWithdrawView();
   const walSta = document.getElementById('wal-station');
   if (walSta) walSta.textContent = r.station;
   document.getElementById('inc-year').textContent = state.year;
@@ -521,6 +532,28 @@ function renderAll() {
   renderBills();
   renderHall();
   renderOrders();
+}
+
+function renderWithdrawView() {
+  const wm = state.withdrawMeta || { balance: '0.00', account: '暂未添加提现账户', maxLimit: '10000.00', arrivalTip: '提现金额预计 3-5 个工作日内到账' };
+  const balNum = parseFloat(wm.balance || '0');
+  const balStr = Number.isNaN(balNum) ? '0.00' : balNum.toFixed(2);
+  const acc = wm.account || '暂未添加提现账户';
+  const maxLimit = wm.maxLimit || '10000.00';
+  const arrivalTip = wm.arrivalTip || '提现金额预计 3-5 个工作日内到账';
+  const elBal = document.getElementById('wd-bal-num');
+  if (elBal) elBal.textContent = balStr;
+  const elPh = document.getElementById('wd-avail-ph');
+  if (elPh) elPh.textContent = `可提现余额 ${balStr} 元`;
+  const elAcc = document.getElementById('wd-acc-val');
+  if (elAcc) {
+    elAcc.innerHTML = `${acc} <i class="wd-arrow">›</i>`;
+    elAcc.style.color = acc === '暂未添加提现账户' ? '' : '#1a1a1a';
+  }
+  const elRule = document.getElementById('wd-rule-tip');
+  if (elRule) elRule.textContent = `提现无手续费，提现单次最高 ${maxLimit} 元、不限次数`;
+  const elArr = document.getElementById('wd-arrival-tip');
+  if (elArr) elArr.textContent = arrivalTip;
 }
 
 function renderBills() {
@@ -1454,6 +1487,8 @@ function refreshCurrentSubPage() {
       bodyEl.innerHTML = renderStationRankHtml(state.rider);
     } else if (currentSubPage === 'income-plan' && typeof renderIncomePlanHtml === 'function') {
       bodyEl.innerHTML = renderIncomePlanHtml(state.rider);
+    } else if (currentSubPage === 'withdraw' && typeof renderWithdrawHtml === 'function') {
+      bodyEl.innerHTML = renderWithdrawHtml(state.rider);
     } else if (currentSubPage === 'profile') {
       openPage('profile', true);
     }
@@ -1655,6 +1690,11 @@ function openLpEditSheet(spec) {
     const b = state.bills[idx];
     title = `${b ? b.month : ''}月应发薪资(元)`;
     val = b ? b.gross : '0.00';
+  } else if (kind === 'withdraw') {
+    const k = parts[1];
+    const wm = state.withdrawMeta || {};
+    title = k === 'balance' ? '账户可提现余额(元)' : k === 'account' ? '提现账户' : k === 'maxLimit' ? '单次最高限额(元)' : '到账时间提示';
+    val = wm[k] ?? (k === 'balance' ? '0.00' : k === 'account' ? '暂未添加提现账户' : k === 'maxLimit' ? '10000.00' : '提现金额预计 3-5 个工作日内到账');
   }
 
   openSheet(`
@@ -1749,6 +1789,14 @@ function saveLpEdit() {
       b.gross = g.toFixed(2);
       const adv = b.advance ? parseFloat(b.advance) : 0;
       b.net = (g + adv).toFixed(2);
+    }
+  } else if (kind === 'withdraw') {
+    if (!state.withdrawMeta) state.withdrawMeta = {};
+    if (parts[1] === 'balance') {
+      const n = parseFloat(v1);
+      state.withdrawMeta.balance = Number.isNaN(n) ? '0.00' : Math.max(0, n).toFixed(2);
+    } else {
+      state.withdrawMeta[parts[1]] = v1 || state.withdrawMeta[parts[1]];
     }
   }
 

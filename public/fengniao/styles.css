@@ -4670,3 +4670,87 @@ body {
   user-select: none;
   -webkit-user-select: none;
 }
+
+/* =========================================================
+   提现（对齐真机截图 567×1146）
+   ========================================================= */
+.wd-body {
+  background: #f2f2f2;
+  padding: 0 0 12px;
+}
+.wd-balance {
+  margin: 6px 6px 12px;
+  height: 96px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #ff8a00 0%, #ff7a00 55%, #ff9a1f 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+}
+.wd-bal-label { font-size: 13.5px; opacity: 0.95; }
+.wd-bal-num {
+  margin-top: 6px;
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.5px;
+  font-variant-numeric: tabular-nums;
+}
+.wd-card {
+  margin: 0 6px;
+  background: #ffffff;
+  border-radius: 12px;
+  padding: 0 14px;
+}
+.wd-row {
+  height: 46px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.wd-k { font-size: 15px; color: #1a1a1a; font-weight: 500; }
+.wd-v-orange {
+  font-size: 14px;
+  color: #ff6a00;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.wd-arrow { font-style: normal; color: #c8ccd2; font-size: 16px; }
+.wd-line { height: 0.5px; background: #eeeeee; }
+.wd-amount-title { padding: 14px 0 0; font-size: 15px; font-weight: 600; color: #1a1a1a; }
+.wd-amount-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 14px 0 16px;
+}
+.wd-yen { font-size: 22px; font-weight: 700; color: #1a1a1a; }
+.wd-amount-ph { flex: 1; font-size: 15px; color: #b8bcc2; }
+.wd-all { font-size: 13.5px; color: #b8bcc2; }
+.wd-tip { padding: 12px 0 14px; font-size: 12.5px; color: #8a8f96; }
+.wd-note {
+  margin-top: 22px;
+  text-align: center;
+  font-size: 14px;
+  color: #6b7077;
+}
+.wd-footer {
+  flex-shrink: 0;
+  background: #ffffff;
+  padding: 10px 12px calc(10px + var(--safe-bottom));
+  border-top: 0.5px solid #eeeeee;
+}
+.wd-footer-tip { text-align: center; font-size: 12.5px; color: #9aa0a6; padding-bottom: 8px; }
+.wd-submit {
+  width: 100%;
+  height: 46px;
+  border: none;
+  border-radius: 8px;
+  background: #ffce9e;
+  color: #ffffff;
+  font-size: 16px;
+  font-weight: 500;
+}

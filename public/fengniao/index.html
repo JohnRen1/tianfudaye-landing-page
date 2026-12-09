@@ -428,6 +428,61 @@
       </div>
     </section>
 
+    <!-- ==================== VIEW: 提现 ==================== -->
+    <section class="view" id="view-withdraw">
+      <header class="nav-white">
+        <div class="nav-bar">
+          <button class="nav-btn" onclick="back()" aria-label="返回">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1F2329" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+          </button>
+          <div class="nav-title">提现</div>
+          <span class="nav-btn" style="visibility:hidden"></span>
+        </div>
+      </header>
+      <div class="scroll-body wd-body">
+        <div class="wd-balance" data-lp="withdraw:balance">
+          <div class="wd-bal-label">账户余额(元)</div>
+          <div class="wd-bal-num" id="wd-bal-num">0.00</div>
+        </div>
+
+        <div class="wd-card">
+          <div class="wd-row wd-row-link" onclick="go('withdraw-account')" data-lp="withdraw:account">
+            <span class="wd-k">提现至</span>
+            <span class="wd-v-orange" id="wd-acc-val">暂未添加提现账户 <i class="wd-arrow">›</i></span>
+          </div>
+          <div class="wd-line"></div>
+          <div class="wd-amount-title">提现金额</div>
+          <div class="wd-amount-row">
+            <span class="wd-yen">¥</span>
+            <span class="wd-amount-ph" id="wd-avail-ph" data-lp="withdraw:balance">可提现余额 0.00 元</span>
+            <span class="wd-all">全部提现</span>
+          </div>
+          <div class="wd-line"></div>
+          <div class="wd-tip" id="wd-rule-tip" data-lp="withdraw:maxLimit">提现无手续费，提现单次最高 10000.00 元、不限次数</div>
+        </div>
+
+        <div class="wd-note" onclick="showToast('当前账户暂不支持提现，请联系站点管理员')">现有账户无法提现 <i class="wd-arrow">›</i></div>
+      </div>
+
+      <div class="wd-footer">
+        <div class="wd-footer-tip" id="wd-arrival-tip" data-lp="withdraw:arrivalTip">提现金额预计 3-5 个工作日内到账</div>
+        <button class="wd-submit" disabled>确认提现</button>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW: 提现账户（空白） ==================== -->
+    <section class="view" id="view-withdraw-account">
+      <header class="nav-white">
+        <div class="nav-bar">
+          <button class="nav-btn" onclick="back()" aria-label="返回">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1F2329" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+          </button>
+          <span class="nav-title"></span>
+          <span class="nav-btn" style="visibility:hidden"></span>
+        </div>
+      </header>
+    </section>
+
     <!-- ==================== VIEW 3: 月度账单明细 ==================== -->
     <section class="view" id="view-bill-detail">
       <header class="nav-white">
@@ -594,7 +649,7 @@
 
       <div class="wal-card-wrap">
         <div class="wal-action-card">
-          <div class="wal-act-item" onclick="showToast('当前可提现余额 ¥' + state.rider.balance + '，预计 2 小时内到账')">
+          <div class="wal-act-item" onclick="go('withdraw')">
             <div class="wal-act-ico">
               <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
                 <rect x="4" y="4" width="16" height="16" rx="3" fill="#FFF0E6" stroke="#FF6600" stroke-width="1.6"/>
