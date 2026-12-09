@@ -184,14 +184,20 @@ const DEFAULT_DATA = {
       deduct: '0.00'
     }
   ],
+  hallSettings: {
+    showNew: true,
+    showPick: true,
+    showDeliver: true
+  },
   hallOrders: {
     new: [
       {
         id: 'G01',
         isNew: true,
         recommended: true,
+        offsetMin: 35,
         etaMin: '35分钟内',
-        etaClock: '(22:24前) 送达',
+        etaClock: '(即将) 送达',
         fee: '5.9',
         pickDist: '798',
         pickUnit: 'm',
@@ -206,8 +212,9 @@ const DEFAULT_DATA = {
         id: 'G02',
         isNew: true,
         recommended: false,
+        offsetMin: 41,
         etaMin: '41分钟内',
-        etaClock: '(22:30前) 送达',
+        etaClock: '(即将) 送达',
         fee: '5',
         pickDist: '2.3',
         pickUnit: 'km',
@@ -222,8 +229,9 @@ const DEFAULT_DATA = {
         id: 'G03',
         isNew: false,
         recommended: false,
+        offsetMin: 29,
         etaMin: '29分钟内',
-        etaClock: '(22:18前) 送达',
+        etaClock: '(即将) 送达',
         fee: '4.9',
         pickDist: '309',
         pickUnit: 'm',
@@ -257,7 +265,13 @@ let hallStatusPopoverOpen = false;
 function loadState() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) return JSON.parse(raw);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (!parsed.hallSettings) {
+        parsed.hallSettings = { showNew: true, showPick: true, showDeliver: true };
+      }
+      return parsed;
+    }
   } catch (_) {}
   return JSON.parse(JSON.stringify(DEFAULT_DATA));
 }
@@ -488,6 +502,17 @@ function openBillDetail(idx) {
   go('bill-detail');
 }
 
+function getDynamicEta(o) {
+  const mins = Number(o.offsetMin) || parseInt(o.etaMin, 10) || 32;
+  const target = new Date(Date.now() + mins * 60000);
+  const hh = String(target.getHours()).padStart(2, '0');
+  const mm = String(target.getMinutes()).padStart(2, '0');
+  return {
+    etaMin: `${mins}分钟内`,
+    etaClock: `(${hh}:${mm}前) 送达`
+  };
+}
+
 function renderHall() {
   const hallView = document.getElementById('view-hall');
   if (hallView) hallView.classList.toggle('online', isWorking);
@@ -504,18 +529,24 @@ function renderHall() {
   const toolDot = document.getElementById('hv2-tool-dot');
   if (!el) return;
 
-  const list = (state.hallOrders && state.hallOrders[currentHallTab]) || [];
-  const hasNewOrders = state.hallOrders && state.hallOrders.new && state.hallOrders.new.length > 0;
+  const hs = state.hallSettings || { showNew: true, showPick: true, showDeliver: true };
+  const tabAllowed =
+    currentHallTab === 'new' ? hs.showNew : currentHallTab === 'pick' ? hs.showPick : hs.showDeliver;
+  const rawList = (state.hallOrders && state.hallOrders[currentHallTab]) || [];
+  const list = tabAllowed ? rawList : [];
+  const hasNewOrders = Boolean(hs.showNew && state.hallOrders && state.hallOrders.new && state.hallOrders.new.length > 0);
 
   if (list.length > 0) {
     const btnLabel = currentHallTab === 'new' ? '抢单' : currentHallTab === 'pick' ? '确认取货' : '确认送达';
     el.innerHTML = `<div class="hv2-orders-wrap">${list
       .map(
-        (o, idx) => `
+        (o, idx) => {
+          const eta = getDynamicEta(o);
+          return `
       <div class="hv2-order-card">
         ${o.isNew ? '<div class="hv2-new-tag">新</div>' : ''}
         <div class="hv2-oc-head">
-          <div class="hv2-oc-eta"><b>${o.etaMin || '30分钟内'}</b> ${o.etaClock || '(即将) 送达'}</div>
+          <div class="hv2-oc-eta"><b>${eta.etaMin}</b> ${eta.etaClock}</div>
           <div class="hv2-oc-fee"><small>¥</small><span>${o.fee}</span></div>
         </div>
         <div class="hv2-oc-route">
@@ -544,7 +575,8 @@ function renderHall() {
           </button>
         </div>
       </div>
-    `
+    `;
+        }
       )
       .join('')}</div>`;
     if (taskBar) taskBar.style.display = 'none';
@@ -736,10 +768,13 @@ function advanceOrder(tab, idx) {
     const newBal = (parseFloat(state.rider.balance) + parseFloat(item.fee)).toFixed(2);
     state.rider.balance = newBal;
     const distStr = item.dropDist ? `${item.dropDist}${item.dropUnit || 'km'}` : '1.6km';
+    const now = new Date();
+    const hh = String(now.getHours()).padStart(2, '0');
+    const mm = String(now.getMinutes()).padStart(2, '0');
     state.completedOrders.unshift({
       no: '#' + state.rider.todayOrders,
       shop: item.pick,
-      time: '刚刚送达',
+      time: `${hh}:${mm} 送达`,
       fee: item.fee,
       dist: distStr
     });
@@ -955,6 +990,13 @@ function openRankSheet() {
 
 function populateSettings() {
   const r = state.rider;
+  const hs = state.hallSettings || { showNew: true, showPick: true, showDeliver: true };
+  const swNew = document.getElementById('ed-show-new');
+  const swPick = document.getElementById('ed-show-pick');
+  const swDel = document.getElementById('ed-show-deliver');
+  if (swNew) swNew.checked = hs.showNew !== false;
+  if (swPick) swPick.checked = hs.showPick !== false;
+  if (swDel) swDel.checked = hs.showDeliver !== false;
   document.getElementById('ed-name').value = r.name;
   document.getElementById('ed-station').value = r.station;
   document.getElementById('ed-rank').value = r.rank;
@@ -980,6 +1022,14 @@ function populateSettings() {
 
 function saveSettings() {
   const r = state.rider;
+  const swNew = document.getElementById('ed-show-new');
+  const swPick = document.getElementById('ed-show-pick');
+  const swDel = document.getElementById('ed-show-deliver');
+  state.hallSettings = {
+    showNew: swNew ? swNew.checked : true,
+    showPick: swPick ? swPick.checked : true,
+    showDeliver: swDel ? swDel.checked : true
+  };
   r.name = document.getElementById('ed-name').value.trim() || r.name;
   r.station = document.getElementById('ed-station').value.trim() || r.station;
   r.rank = document.getElementById('ed-rank').value.trim() || r.rank;
