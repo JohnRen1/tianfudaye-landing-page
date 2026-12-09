@@ -1,4 +1,4 @@
-const STORAGE_KEY = 'fengniao_pwa_demo_v5';
+const STORAGE_KEY = 'fengniao_pwa_demo_v6';
 
 const DEFAULT_DATA = {
   rider: {
@@ -185,9 +185,9 @@ const DEFAULT_DATA = {
     }
   ],
   hallSettings: {
-    showNew: true,
-    showPick: true,
-    showDeliver: true
+    showNew: false,
+    showPick: false,
+    showDeliver: false
   },
   hallOrders: {
     new: [
@@ -268,7 +268,7 @@ function loadState() {
     if (raw) {
       const parsed = JSON.parse(raw);
       if (!parsed.hallSettings) {
-        parsed.hallSettings = { showNew: true, showPick: true, showDeliver: true };
+        parsed.hallSettings = { showNew: false, showPick: false, showDeliver: false };
       }
       return parsed;
     }
