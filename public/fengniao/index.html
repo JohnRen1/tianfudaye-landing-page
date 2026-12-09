@@ -76,7 +76,7 @@
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
             </button>
             <div class="work-nav-right">
-              <div class="weather-pill" onclick="openPage('weather')">
+              <div class="weather-pill" onclick="openPage('weather')" data-lp="rider:weather">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
                   <circle cx="15" cy="9" r="3.5" fill="#F8C95A"/>
                   <path d="M7.5 18h9.2a3.3 3.3 0 0 0 .3-6.58A4.8 4.8 0 0 0 7.7 10a3.8 3.8 0 0 0-.2 8Z" fill="#DCE6F5"/>
@@ -98,11 +98,11 @@
               <img src="./assets/orig/avatar.png" alt="头像">
             </div>
             <div>
-              <div class="work-name" id="w-name">李佳琦</div>
+              <div class="work-name" id="w-name" data-lp="rider:name">李佳琦</div>
               <div class="work-meta">
-                <span onclick="openPage('station-rank')">站点排名 <b id="w-rank" style="font-weight:500;">No.34</b> ›</span>
+                <span onclick="openPage('station-rank')" data-lp="rider:rank">站点排名 <b id="w-rank" style="font-weight:500;">No.34</b> ›</span>
                 <span onclick="openPage('medals')">荣誉勋章 ›</span>
-                <span onclick="openPage('level')">等级 <b id="w-level" style="font-weight:500;">14</b> ›</span>
+                <span onclick="openPage('level')" data-lp="rider:level">等级 <b id="w-level" style="font-weight:500;">14</b> ›</span>
               </div>
             </div>
           </div>
@@ -121,17 +121,17 @@
         <!-- White Stats Card -->
         <div class="stats-card">
           <div class="stats-grid">
-            <div class="stat-item" onclick="go('orders')">
+            <div class="stat-item" onclick="go('orders')" data-lp="rider:todayOrders">
               <div class="stat-num" id="w-today-orders">0</div>
               <div class="stat-label">今日完成</div>
               <div class="stat-link">我的订单 ›</div>
             </div>
-            <div class="stat-item" onclick="go('wallet')">
+            <div class="stat-item" onclick="go('wallet')" data-lp="rider:balance">
               <div class="stat-num" id="w-balance">10.60</div>
               <div class="stat-label">钱包余额 (元)</div>
               <div class="stat-link">我的收入 ›</div>
             </div>
-            <div class="stat-item" onclick="openPage('dispatch')">
+            <div class="stat-item" onclick="openPage('dispatch')" data-lp="rider:dispatchScore">
               <div class="stat-num" id="w-dispatch-score">1414</div>
               <div class="stat-label">派单分</div>
               <div class="stat-link">我的派单 ›</div>
@@ -580,14 +580,14 @@
         </div>
 
         <div class="wal-metrics">
-          <div class="wal-metric-col" onclick="openPage('wallet-history')">
+          <div class="wal-metric-col" onclick="openPage('wallet-history')" data-lp="rider:balance">
             <div class="wal-m-lbl">蜂鸟钱包余额</div>
             <div class="wal-m-num"><span id="wal-balance">10.60</span><small>›</small></div>
-            <div class="wal-m-sub">还有 0.50 即将到账</div>
+            <div class="wal-m-sub" onclick="event.stopPropagation()" data-lp="wallet:pending">还有 <span id="wal-pending">0.50</span> 即将到账</div>
           </div>
-          <div class="wal-metric-col" onclick="showToast('当前拥有 16 金币，可在商城兑换装备优惠券')">
+          <div class="wal-metric-col" onclick="showToast('当前拥有 ' + (state.wallet ? state.wallet.coins : 16) + ' 金币，可在商城兑换装备优惠券')" data-lp="wallet:coins">
             <div class="wal-m-lbl">金币</div>
-            <div class="wal-m-num"><span>16</span><small>›</small></div>
+            <div class="wal-m-num"><span id="wal-coins">16</span><small>›</small></div>
           </div>
         </div>
       </div>

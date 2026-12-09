@@ -195,6 +195,21 @@ const DEFAULT_DATA = {
     okUntilMmdd: 1207,
     missDays: ''
   },
+  wallet: {
+    pending: '0.50',
+    coins: 16
+  },
+  dispatchMeta: {
+    rankPct: '前10%',
+    todayOnline: '0小时0分',
+    slotOrders: 0,
+    slotH: 0,
+    slotM: 0
+  },
+  scheduleDayOverrides: {},
+  scheduleShiftOverrides: {},
+  monthlyStatsOverrides: { this: {}, last: {} },
+  rankOverrides: {},
   hallOrders: {
     new: [
       {
@@ -279,6 +294,12 @@ function loadState() {
       if (!parsed.scheduleSettings) {
         parsed.scheduleSettings = { todayDay: 9, todayStatus: 'none', okUntilMmdd: 1207, missDays: '' };
       }
+      if (!parsed.wallet) parsed.wallet = { pending: '0.50', coins: 16 };
+      if (!parsed.dispatchMeta) parsed.dispatchMeta = { rankPct: '前10%', todayOnline: '0小时0分', slotOrders: 0, slotH: 0, slotM: 0 };
+      if (!parsed.scheduleDayOverrides) parsed.scheduleDayOverrides = {};
+      if (!parsed.scheduleShiftOverrides) parsed.scheduleShiftOverrides = {};
+      if (!parsed.monthlyStatsOverrides) parsed.monthlyStatsOverrides = { this: {}, last: {} };
+      if (!parsed.rankOverrides) parsed.rankOverrides = {};
       return parsed;
     }
   } catch (_) {}
@@ -446,6 +467,10 @@ function renderAll() {
 
   const walBal = document.getElementById('wal-balance');
   if (walBal) walBal.textContent = r.balance;
+  const walPend = document.getElementById('wal-pending');
+  if (walPend && state.wallet) walPend.textContent = state.wallet.pending || '0.50';
+  const walCoins = document.getElementById('wal-coins');
+  if (walCoins && state.wallet) walCoins.textContent = state.wallet.coins ?? 16;
   const walSta = document.getElementById('wal-station');
   if (walSta) walSta.textContent = r.station;
   document.getElementById('inc-year').textContent = state.year;
@@ -477,7 +502,7 @@ function renderBills() {
               <span class="bill-range">(${b.range.replace('-', '–')})</span>
             </div>
             <div class="bill-amount-wrap">
-              <span class="bill-amount"><span class="bill-num">${b.gross}</span><span class="bill-unit">元</span></span>
+              <span class="bill-amount" data-lp="bill:${idx}"><span class="bill-num">${b.gross}</span><span class="bill-unit">元</span></span>
               <span class="bill-chevron"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5L10.5 8L6 12.5"/></svg></span>
             </div>
           </div>
@@ -1318,11 +1343,298 @@ function initBannerCarousel() {
   }, 3500);
 }
 
+// =========================================================
+// 全站长按即时修改引擎 (Long-Press Inline Editor)
+// =========================================================
+let lpEditTarget = null;
+
+function refreshCurrentSubPage() {
+  if (typeof currentSubPage !== 'undefined' && currentSubPage && navStack[navStack.length - 1] === 'page') {
+    const bodyEl = document.getElementById('pg-body');
+    if (!bodyEl) return;
+    if (currentSubPage === 'schedule' && typeof renderScheduleHtml === 'function') {
+      bodyEl.innerHTML = renderScheduleHtml();
+    } else if (currentSubPage === 'monthly-stats' && typeof renderMonthlyStatsHtml === 'function') {
+      bodyEl.innerHTML = renderMonthlyStatsHtml();
+    } else if (currentSubPage === 'dispatch' && typeof renderDispatchHtml === 'function') {
+      bodyEl.innerHTML = renderDispatchHtml(state.rider);
+    } else if (currentSubPage === 'station-rank' && typeof renderStationRankHtml === 'function') {
+      bodyEl.innerHTML = renderStationRankHtml(state.rider);
+    }
+  }
+}
+
+function handleScheduleDayLongPress(dateKey) {
+  if (!state.scheduleDayOverrides) state.scheduleDayOverrides = {};
+  const parts = dateKey.split('-').map(Number);
+  const cur = typeof getSchDayStatus === 'function' ? getSchDayStatus(parts[0], parts[1], parts[2]) : 'none';
+  const next = cur === 'ok' ? 'miss' : cur === 'miss' ? 'none' : 'ok';
+  state.scheduleDayOverrides[dateKey] = next;
+  saveState();
+  refreshCurrentSubPage();
+  const label = next === 'ok' ? '已达标 ✓' : next === 'miss' ? '未达标 ✗' : '已清除标记';
+  showToast(`${parts[1]}月${parts[2]}日：${label}`);
+}
+
+const MS_FIELD_LABELS = {
+  done: '已完成单量', timeout: '超时单量', fraud: '欺诈单量', severeTimeout: '严重超时单量',
+  cancel: '异常取消单量', vArrive: '违规到店单量', vPick: '违规取货单量', vDeliver: '违规送达单量',
+  fLoc: '用户定位不准', fSlow: '出餐慢', fNoAns: '联系不上用户', fAddr: '用户修改地址',
+  onTime: '配送准时率(%)', avgMin: '平均配送时长(分钟)'
+};
+
+const RIDER_FIELD_LABELS = {
+  name: '骑手姓名', rank: '站点排名(如 No.34)', level: '骑士等级',
+  weather: '实时天气(如 阴·-4°)', todayOrders: '今日完成单量',
+  balance: '钱包余额(元)', dispatchScore: '派单分'
+};
+
+function openLpEditSheet(spec) {
+  const parts = spec.split(':');
+  const kind = parts[0];
+
+  if (kind === 'sch-day') {
+    handleScheduleDayLongPress(parts[1]);
+    return;
+  }
+
+  lpEditTarget = spec;
+  if (kind === 'sch-shift' && (parts[3] === 'time' || parts[3] === 'carry')) {
+    const [, dateKey, sIdx, sub] = parts;
+    const ov = (state.scheduleShiftOverrides && state.scheduleShiftOverrides[`${dateKey}:${sIdx}`]) || {};
+    const tpl = (typeof SCH_SHIFTS_TEMPLATE !== 'undefined' && SCH_SHIFTS_TEMPLATE[Number(sIdx)]) || {};
+    const curStatus = typeof getSchDayStatus === 'function' ? getSchDayStatus(...dateKey.split('-').map(Number)) : 'none';
+    const isOk = curStatus === 'ok';
+    const curH = sub === 'time'
+      ? (ov.h !== undefined ? ov.h : isOk ? tpl.okH : 0)
+      : (ov.ch !== undefined ? ov.ch : isOk ? tpl.okCarryH : 0);
+    const curM = sub === 'time'
+      ? (ov.m !== undefined ? ov.m : isOk ? tpl.okM : 0)
+      : (ov.cm !== undefined ? ov.cm : isOk ? tpl.okCarryM : 0);
+    const title = `${tpl.name || ''} · ${sub === 'time' ? '时段有效在线时长' : '背单时长'}`;
+    openSheet(`
+      <div class="sheet-title">修改 ${title}</div>
+      <div class="form-row"><label>小时</label><input id="lp-in-1" type="number" min="0" value="${curH}"></div>
+      <div class="form-row"><label>分钟</label><input id="lp-in-2" type="number" min="0" max="59" value="${curM}"></div>
+      <button class="order-btn" style="margin-top:14px;" onclick="saveLpEdit()">保存修改</button>
+      <button class="order-btn" style="margin-top:8px;background:#f2f3f5;color:#555;" onclick="closeSheet()">取消</button>
+    `);
+    return;
+  }
+
+  if (kind === 'dispatch' && parts[1] === 'slotOnline') {
+    const dm = state.dispatchMeta || { slotH: 0, slotM: 0 };
+    openSheet(`
+      <div class="sheet-title">修改 时段上线时长</div>
+      <div class="form-row"><label>小时</label><input id="lp-in-1" type="number" min="0" value="${dm.slotH || 0}"></div>
+      <div class="form-row"><label>分钟</label><input id="lp-in-2" type="number" min="0" max="59" value="${dm.slotM || 0}"></div>
+      <button class="order-btn" style="margin-top:14px;" onclick="saveLpEdit()">保存修改</button>
+      <button class="order-btn" style="margin-top:8px;background:#f2f3f5;color:#555;" onclick="closeSheet()">取消</button>
+    `);
+    return;
+  }
+
+  let title = '修改数值';
+  let val = '';
+  let inputType = 'text';
+
+  if (kind === 'rider') {
+    const k = parts[1];
+    title = RIDER_FIELD_LABELS[k] || k;
+    val = state.rider[k] ?? '';
+    if (k === 'todayOrders' || k === 'dispatchScore') inputType = 'number';
+  } else if (kind === 'wallet') {
+    const k = parts[1];
+    title = k === 'pending' ? '即将到账金额(元)' : '金币数量';
+    val = (state.wallet && state.wallet[k]) ?? (k === 'pending' ? '0.50' : 16);
+    if (k === 'coins') inputType = 'number';
+  } else if (kind === 'dispatch') {
+    const k = parts[1];
+    title = k === 'rankPct' ? '派单分排名' : k === 'todayOnline' ? '今日上线时长' : '时段派单(单)';
+    val = (state.dispatchMeta && state.dispatchMeta[k]) ?? '';
+    if (k === 'slotOrders') inputType = 'number';
+  } else if (kind === 'sch-shift' && parts[3] === 'orders') {
+    const [, dateKey, sIdx] = parts;
+    const ov = (state.scheduleShiftOverrides && state.scheduleShiftOverrides[`${dateKey}:${sIdx}`]) || {};
+    const tpl = (typeof SCH_SHIFTS_TEMPLATE !== 'undefined' && SCH_SHIFTS_TEMPLATE[Number(sIdx)]) || {};
+    const isOk = (typeof getSchDayStatus === 'function' ? getSchDayStatus(...dateKey.split('-').map(Number)) : 'none') === 'ok';
+    title = `${tpl.name || ''} · 时段完成单量`;
+    val = ov.o !== undefined ? ov.o : isOk ? tpl.okO : 0;
+    inputType = 'number';
+  } else if (kind === 'sch-total') {
+    const dateKey = parts[1];
+    const ov = state.scheduleShiftOverrides && state.scheduleShiftOverrides[`${dateKey}:total`];
+    const isOk = (typeof getSchDayStatus === 'function' ? getSchDayStatus(...dateKey.split('-').map(Number)) : 'none') === 'ok';
+    title = '当日累计完成单量';
+    val = ov !== undefined ? ov : isOk ? 36 : 0;
+    inputType = 'number';
+  } else if (kind === 'ms') {
+    const k = parts[1];
+    const period = typeof msPeriod !== 'undefined' ? msPeriod : 'this';
+    const ov = (state.monthlyStatsOverrides && state.monthlyStatsOverrides[period]) || {};
+    const base = typeof MONTHLY_STATS_DATA !== 'undefined' ? MONTHLY_STATS_DATA[period] : {};
+    title = `${period === 'this' ? '本月' : '上月'} · ${MS_FIELD_LABELS[k] || k}`;
+    val = ov[k] !== undefined ? ov[k] : base[k] ?? 0;
+    if (k !== 'onTime') inputType = 'number';
+  } else if (kind === 'rank-row') {
+    const [, tab, idx] = parts;
+    const rov = state.rankOverrides || {};
+    const base = typeof RANK_BOARD_DATA !== 'undefined' && RANK_BOARD_DATA[tab]?.list[Number(idx)];
+    title = `${base ? base.name : '骑士'} · 完单数`;
+    val = rov[`${tab}:${idx}`] !== undefined ? rov[`${tab}:${idx}`] : base ? base.orders : 0;
+    inputType = 'number';
+  } else if (kind === 'rank-me') {
+    const tab = parts[1];
+    const rov = state.rankOverrides || {};
+    const base = typeof RANK_BOARD_DATA !== 'undefined' && RANK_BOARD_DATA[tab];
+    title = '我的完单数';
+    val = rov[`me:${tab}`] !== undefined ? rov[`me:${tab}`] : base ? base.myOrders : 57;
+    inputType = 'number';
+  } else if (kind === 'rank-best') {
+    const rov = state.rankOverrides || {};
+    title = '单日最高纪录(单)';
+    val = rov.best !== undefined ? rov.best : 103;
+    inputType = 'number';
+  } else if (kind === 'bill') {
+    const idx = Number(parts[1]);
+    const b = state.bills[idx];
+    title = `${b ? b.month : ''}月应发薪资(元)`;
+    val = b ? b.gross : '0.00';
+  }
+
+  openSheet(`
+    <div class="sheet-title">修改 ${title}</div>
+    <div class="form-row"><label>${title}</label><input id="lp-in-1" type="${inputType}" value="${val}"></div>
+    <button class="order-btn" style="margin-top:14px;" onclick="saveLpEdit()">保存修改</button>
+    <button class="order-btn" style="margin-top:8px;background:#f2f3f5;color:#555;" onclick="closeSheet()">取消</button>
+  `);
+  setTimeout(() => {
+    const inp = document.getElementById('lp-in-1');
+    if (inp) { inp.focus(); if (inp.select) inp.select(); }
+  }, 60);
+}
+
+function saveLpEdit() {
+  if (!lpEditTarget) return;
+  const parts = lpEditTarget.split(':');
+  const kind = parts[0];
+  const v1 = (document.getElementById('lp-in-1')?.value || '').trim();
+  const v2 = (document.getElementById('lp-in-2')?.value || '').trim();
+
+  if (kind === 'rider') {
+    const k = parts[1];
+    state.rider[k] = k === 'todayOrders' || k === 'dispatchScore' ? (parseInt(v1, 10) || 0) : v1 || state.rider[k];
+  } else if (kind === 'wallet') {
+    if (!state.wallet) state.wallet = { pending: '0.50', coins: 16 };
+    state.wallet[parts[1]] = parts[1] === 'coins' ? (parseInt(v1, 10) || 0) : v1 || '0.00';
+  } else if (kind === 'dispatch') {
+    if (!state.dispatchMeta) state.dispatchMeta = { rankPct: '前10%', todayOnline: '0小时0分', slotOrders: 0, slotH: 0, slotM: 0 };
+    if (parts[1] === 'slotOnline') {
+      state.dispatchMeta.slotH = Math.max(0, parseInt(v1, 10) || 0);
+      state.dispatchMeta.slotM = Math.min(59, Math.max(0, parseInt(v2, 10) || 0));
+    } else if (parts[1] === 'slotOrders') {
+      state.dispatchMeta.slotOrders = Math.max(0, parseInt(v1, 10) || 0);
+    } else {
+      state.dispatchMeta[parts[1]] = v1 || state.dispatchMeta[parts[1]];
+    }
+  } else if (kind === 'sch-shift') {
+    if (!state.scheduleShiftOverrides) state.scheduleShiftOverrides = {};
+    const key = `${parts[1]}:${parts[2]}`;
+    const cur = state.scheduleShiftOverrides[key] || {};
+    if (parts[3] === 'time') {
+      cur.h = Math.max(0, parseInt(v1, 10) || 0);
+      cur.m = Math.min(59, Math.max(0, parseInt(v2, 10) || 0));
+    } else if (parts[3] === 'carry') {
+      cur.ch = Math.max(0, parseInt(v1, 10) || 0);
+      cur.cm = Math.min(59, Math.max(0, parseInt(v2, 10) || 0));
+    } else if (parts[3] === 'orders') {
+      cur.o = Math.max(0, parseInt(v1, 10) || 0);
+    }
+    state.scheduleShiftOverrides[key] = cur;
+  } else if (kind === 'sch-total') {
+    if (!state.scheduleShiftOverrides) state.scheduleShiftOverrides = {};
+    state.scheduleShiftOverrides[`${parts[1]}:total`] = Math.max(0, parseInt(v1, 10) || 0);
+  } else if (kind === 'ms') {
+    if (!state.monthlyStatsOverrides) state.monthlyStatsOverrides = { this: {}, last: {} };
+    const period = typeof msPeriod !== 'undefined' ? msPeriod : 'this';
+    if (!state.monthlyStatsOverrides[period]) state.monthlyStatsOverrides[period] = {};
+    state.monthlyStatsOverrides[period][parts[1]] = parts[1] === 'onTime' ? (v1 || '99.37') : (parseInt(v1, 10) || 0);
+  } else if (kind === 'rank-row') {
+    if (!state.rankOverrides) state.rankOverrides = {};
+    state.rankOverrides[`${parts[1]}:${parts[2]}`] = Math.max(0, parseInt(v1, 10) || 0);
+  } else if (kind === 'rank-me') {
+    if (!state.rankOverrides) state.rankOverrides = {};
+    state.rankOverrides[`me:${parts[1]}`] = Math.max(0, parseInt(v1, 10) || 0);
+  } else if (kind === 'rank-best') {
+    if (!state.rankOverrides) state.rankOverrides = {};
+    state.rankOverrides.best = Math.max(0, parseInt(v1, 10) || 0);
+  } else if (kind === 'bill') {
+    const b = state.bills[Number(parts[1])];
+    const g = parseFloat(v1);
+    if (b && !Number.isNaN(g)) {
+      b.gross = g.toFixed(2);
+      const adv = b.advance ? parseFloat(b.advance) : 0;
+      b.net = (g + adv).toFixed(2);
+    }
+  }
+
+  saveState();
+  renderAll();
+  refreshCurrentSubPage();
+  closeSheet();
+  showToast('已更新');
+}
+
+function initLongPressEditor() {
+  const shell = document.querySelector('.app-shell');
+  if (!shell) return;
+  let timer = null;
+  let startX = 0;
+  let startY = 0;
+  let suppressClick = false;
+
+  const cancel = () => {
+    if (timer) { clearTimeout(timer); timer = null; }
+  };
+
+  shell.addEventListener('pointerdown', (e) => {
+    const target = e.target.closest('[data-lp]');
+    if (!target) return;
+    startX = e.clientX;
+    startY = e.clientY;
+    cancel();
+    timer = setTimeout(() => {
+      timer = null;
+      suppressClick = true;
+      setTimeout(() => { suppressClick = false; }, 380);
+      openLpEditSheet(target.dataset.lp);
+    }, 460);
+  });
+
+  shell.addEventListener('pointermove', (e) => {
+    if (!timer) return;
+    if (Math.hypot(e.clientX - startX, e.clientY - startY) > 10) cancel();
+  });
+  shell.addEventListener('pointerup', cancel);
+  shell.addEventListener('pointercancel', cancel);
+  shell.addEventListener('click', (e) => {
+    if (suppressClick) {
+      suppressClick = false;
+      e.stopPropagation();
+      e.preventDefault();
+    }
+  }, true);
+  shell.addEventListener('contextmenu', (e) => {
+    if (e.target.closest('[data-lp]')) e.preventDefault();
+  });
+}
+
 // Init + support ?view=hall(&tab=deliver&sheet=1) / ?view=work / ?view=schedule
 renderAll();
 initDraggableHelper();
 initHallSwipeSheet();
 initBannerCarousel();
+initLongPressEditor();
 const params = new URLSearchParams(location.search);
 // Screenshot/QA hook: emulate iPhone safe-area insets in desktop Chrome (?sat=47&sab=34)
 if (params.get('sat') !== null) {

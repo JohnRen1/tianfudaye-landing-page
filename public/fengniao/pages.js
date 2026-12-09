@@ -718,6 +718,9 @@ function getSchTodayDay() {
 
 function getSchDayStatus(year, month, day) {
   if (year !== 2026) return 'none';
+  const ov = state.scheduleDayOverrides || {};
+  const key = `${year}-${month}-${day}`;
+  if (ov[key]) return ov[key];
   const ss = state.scheduleSettings || { todayDay: 9, todayStatus: 'none', okUntilMmdd: 1207, missDays: '' };
   const todayDay = getSchTodayDay();
   if (month === 12 && day === todayDay) {
@@ -764,8 +767,7 @@ function buildSchMonthCells(year, month) {
 
 function schMarkSvg(status, selected, muted) {
   if (status === 'none') {
-    const c = selected ? 'rgba(255,255,255,0.85)' : muted ? '#D8D8D8' : '#C7C7CC';
-    return `<span class="sch-dot" style="background:${c}"></span>`;
+    return `<span class="sch-dot" style="background:transparent"></span>`;
   }
   if (status === 'miss') {
     const color = selected ? '#FFFFFF' : muted ? '#F2A3A3' : '#E64545';
@@ -801,8 +803,9 @@ function renderScheduleHtml() {
         c.y === SCH_YEAR
           ? `onclick="selectSchDate(${c.m}, ${c.d})"`
           : `onclick="showToast('${c.y}年${c.m}月${c.d}日 暂无排班数据')"`;
+      const lpAttr = c.y === SCH_YEAR ? `data-lp="sch-day:${c.y}-${c.m}-${c.d}"` : '';
       return `
-        <div class="${cls}" ${click}>
+        <div class="${cls}" ${click} ${lpAttr}>
           <div class="sch-day-num">${isSel && c.d === getSchTodayDay() ? '今' : c.d}</div>
           <div class="sch-day-mark">${schMarkSvg(c.status, isSel, c.muted)}</div>
         </div>
@@ -814,13 +817,19 @@ function renderScheduleHtml() {
   const isOk = curStatus === 'ok';
   const isMiss = curStatus === 'miss';
 
-  const cardsHtml = SCH_SHIFTS_TEMPLATE.map((s) => {
-    const h = isOk ? s.okH : 0;
-    const m = isOk ? s.okM : 0;
-    const o = isOk ? s.okO : 0;
-    const ch = isOk ? s.okCarryH : 0;
-    const cm = isOk ? s.okCarryM : 0;
-    const pct = isOk ? 100 : 0;
+  const curDateKey = `${SCH_YEAR}-${schMonth}-${schSelectedDay}`;
+  const shiftOvs = state.scheduleShiftOverrides || {};
+  let customOrderSum = 0;
+
+  const cardsHtml = SCH_SHIFTS_TEMPLATE.map((s, sIdx) => {
+    const ov = shiftOvs[`${curDateKey}:${sIdx}`] || {};
+    const h = ov.h !== undefined ? Number(ov.h) : isOk ? s.okH : 0;
+    const m = ov.m !== undefined ? Number(ov.m) : isOk ? s.okM : 0;
+    const o = ov.o !== undefined ? Number(ov.o) : isOk ? s.okO : 0;
+    const ch = ov.ch !== undefined ? Number(ov.ch) : isOk ? s.okCarryH : 0;
+    const cm = ov.cm !== undefined ? Number(ov.cm) : isOk ? s.okCarryM : 0;
+    customOrderSum += o;
+    const pct = h > 0 || m > 0 || o > 0 ? 100 : 0;
     return `
       <div class="sch-card">
         <div class="sch-card-head">
@@ -831,7 +840,7 @@ function renderScheduleHtml() {
           <span class="sch-badge-gray">达标可得出勤分2分</span>
         </div>
         <div class="sch-metrics">
-          <div>
+          <div data-lp="sch-shift:${curDateKey}:${sIdx}:time">
             <div class="sch-m-lbl">时段有效在线时长</div>
             <div class="sch-m-val"><b>${h}</b><span>时</span><b>${m}</b><span>分</span></div>
             <div class="sch-prog-row">
@@ -839,7 +848,7 @@ function renderScheduleHtml() {
               <span class="sch-prog-target">${s.targetTime}</span>
             </div>
           </div>
-          <div>
+          <div data-lp="sch-shift:${curDateKey}:${sIdx}:orders">
             <div class="sch-m-lbl">时段完成单量</div>
             <div class="sch-m-val"><b>${o}</b><span>单</span></div>
             <div class="sch-prog-row">
@@ -847,17 +856,18 @@ function renderScheduleHtml() {
               <span class="sch-prog-target">${s.targetOrders}</span>
             </div>
           </div>
-          <div>
+          <div data-lp="sch-shift:${curDateKey}:${sIdx}:carry">
             <div class="sch-m-lbl">背单时长</div>
             <div class="sch-m-val"><b>${ch}</b><span>时</span><b>${cm}</b><span>分</span></div>
           </div>
         </div>
-        <div class="sch-stat-bar">在线时长统计：${h}小时${m}分钟</div>
+        <div class="sch-stat-bar" data-lp="sch-shift:${curDateKey}:${sIdx}:time">在线时长统计：${h}小时${m}分钟</div>
       </div>
     `;
   }).join('');
 
-  const totalOrders = isOk ? 36 : 0;
+  const totalOv = shiftOvs[`${curDateKey}:total`];
+  const totalOrders = totalOv !== undefined ? Number(totalOv) : isOk ? Math.max(36, customOrderSum) : customOrderSum;
   const scoreBadge = isOk
     ? '<span class="sch-badge-green">出勤分8/8分</span>'
     : isMiss
@@ -871,7 +881,7 @@ function renderScheduleHtml() {
         ${scoreBadge}
       </div>
       <div class="sch-m-lbl">完成单量</div>
-      <div class="sch-m-val"><b>${totalOrders}</b><span>单</span></div>
+      <div class="sch-m-val" data-lp="sch-total:${curDateKey}"><b>${totalOrders}</b><span>单</span></div>
     </div>
   `;
 
@@ -1044,7 +1054,7 @@ function renderDispatchHtml(r) {
       <!-- Card 1: Score Ring & Metrics -->
       <div class="dp-card dp-card-top">
         <div class="dp-score-row">
-          <div class="dp-ring-box" onclick="showToast('当前派单分 ${r.dispatchScore}，位列区域前 10%')">
+          <div class="dp-ring-box" onclick="showToast('当前派单分 ' + r.dispatchScore + '，位列区域前 10%')" data-lp="rider:dispatchScore">
             <svg viewBox="0 0 120 120" width="106" height="106">
               <defs>
                 <linearGradient id="dpBlueGrad" x1="0%" y1="100%" x2="100%" y2="0%">
@@ -1061,9 +1071,9 @@ function renderDispatchHtml(r) {
             </div>
           </div>
           <div class="dp-kv-list">
-            <div class="dp-kv"><span>派单分排名</span><b>前10%</b></div>
-            <div class="dp-kv"><span>今日派单</span><b>${Number(r.todayOrders || 0)}单</b></div>
-            <div class="dp-kv"><span>今日上线</span><b>0小时0分</b></div>
+            <div class="dp-kv" data-lp="dispatch:rankPct"><span>派单分排名</span><b>${(state.dispatchMeta && state.dispatchMeta.rankPct) || '前10%'}</b></div>
+            <div class="dp-kv" data-lp="rider:todayOrders"><span>今日派单</span><b>${Number(r.todayOrders || 0)}单</b></div>
+            <div class="dp-kv" data-lp="dispatch:todayOnline"><span>今日上线</span><b>${(state.dispatchMeta && state.dispatchMeta.todayOnline) || '0小时0分'}</b></div>
           </div>
         </div>
         <div class="dp-status-bar">正常派单中，正在持续为您派单</div>
@@ -1076,13 +1086,13 @@ function renderDispatchHtml(r) {
           <span class="dp-sec-link" onclick="showToast('今日全天 12 个派单时段数据正常')">今日所有时段 ›</span>
         </div>
         <div class="dp-slot-grid">
-          <div class="dp-slot-col">
+          <div class="dp-slot-col" data-lp="dispatch:slotOrders">
             <div class="dp-slot-lbl">时段派单</div>
-            <div class="dp-slot-val"><b>0</b><span>单</span></div>
+            <div class="dp-slot-val"><b>${(state.dispatchMeta && state.dispatchMeta.slotOrders) || 0}</b><span>单</span></div>
           </div>
-          <div class="dp-slot-col">
+          <div class="dp-slot-col" data-lp="dispatch:slotOnline">
             <div class="dp-slot-lbl">时段上线</div>
-            <div class="dp-slot-val"><b>0</b><span>小时</span><b>0</b><span>分</span></div>
+            <div class="dp-slot-val"><b>${(state.dispatchMeta && state.dispatchMeta.slotH) || 0}</b><span>小时</span><b>${(state.dispatchMeta && state.dispatchMeta.slotM) || 0}</b><span>分</span></div>
           </div>
         </div>
         <div class="dp-encourage">
@@ -1249,7 +1259,8 @@ function selectMsPeriod(p) {
 }
 
 function renderMonthlyStatsHtml() {
-  const d = MONTHLY_STATS_DATA[msPeriod];
+  const ov = (state.monthlyStatsOverrides && state.monthlyStatsOverrides[msPeriod]) || {};
+  const d = { ...MONTHLY_STATS_DATA[msPeriod], ...ov };
   return `
     <div class="ms-wrap">
       <div class="ms-notice">
@@ -1268,16 +1279,16 @@ function renderMonthlyStatsHtml() {
             <span class="ms-sec-link" onclick="showToast('统计口径：含本月已妥投及异常取消订单')">查看说明 ›</span>
           </div>
           <div class="ms-grid-3 ms-vol-grid">
-            <div class="ms-col">
+            <div class="ms-col" data-lp="ms:done">
               <div class="ms-num"><b>${d.done}</b><span>单</span></div>
               <div class="ms-lbl">已完成</div>
             </div>
             <div class="ms-col ms-sub-col">
-              <div class="ms-sub-row"><em class="red">${d.timeout}</em> 单超时</div>
-              <div class="ms-sub-row"><em>${d.fraud}</em> 单欺诈</div>
-              <div class="ms-sub-row"><em>${d.severeTimeout}</em> 单严重超时</div>
+              <div class="ms-sub-row" data-lp="ms:timeout"><em class="red">${d.timeout}</em> 单超时</div>
+              <div class="ms-sub-row" data-lp="ms:fraud"><em>${d.fraud}</em> 单欺诈</div>
+              <div class="ms-sub-row" data-lp="ms:severeTimeout"><em>${d.severeTimeout}</em> 单严重超时</div>
             </div>
-            <div class="ms-col ms-border-l">
+            <div class="ms-col ms-border-l" data-lp="ms:cancel">
               <div class="ms-num muted"><b>${d.cancel}</b><span>单</span></div>
               <div class="ms-lbl">异常取消</div>
             </div>
@@ -1291,15 +1302,15 @@ function renderMonthlyStatsHtml() {
             <span class="ms-sec-link" onclick="showToast('可在违规申诉中心查看每笔到店/取货/送达明细')">查看明细 ›</span>
           </div>
           <div class="ms-grid-3">
-            <div class="ms-col">
+            <div class="ms-col" data-lp="ms:vArrive">
               <div class="ms-num red"><b>${d.vArrive}</b><span>单</span></div>
               <div class="ms-lbl">违规到店</div>
             </div>
-            <div class="ms-col ms-border-l">
+            <div class="ms-col ms-border-l" data-lp="ms:vPick">
               <div class="ms-num red"><b>${d.vPick}</b><span>单</span></div>
               <div class="ms-lbl">违规取货</div>
             </div>
-            <div class="ms-col ms-border-l">
+            <div class="ms-col ms-border-l" data-lp="ms:vDeliver">
               <div class="ms-num red"><b>${d.vDeliver}</b><span>单</span></div>
               <div class="ms-lbl">违规送达</div>
             </div>
@@ -1313,19 +1324,19 @@ function renderMonthlyStatsHtml() {
             <span class="ms-sec-link" onclick="showToast('本月暂无虚假报备记录，继续保持！')">查看明细 ›</span>
           </div>
           <div class="ms-grid-4">
-            <div class="ms-col">
+            <div class="ms-col" data-lp="ms:fLoc">
               <div class="ms-num muted"><b>${d.fLoc}</b><span>单</span></div>
               <div class="ms-lbl">用户定位不准</div>
             </div>
-            <div class="ms-col ms-border-l">
+            <div class="ms-col ms-border-l" data-lp="ms:fSlow">
               <div class="ms-num muted"><b>${d.fSlow}</b><span>单</span></div>
               <div class="ms-lbl">出餐慢</div>
             </div>
-            <div class="ms-col ms-border-l">
+            <div class="ms-col ms-border-l" data-lp="ms:fNoAns">
               <div class="ms-num muted"><b>${d.fNoAns}</b><span>单</span></div>
               <div class="ms-lbl">联系不上用户</div>
             </div>
-            <div class="ms-col ms-border-l">
+            <div class="ms-col ms-border-l" data-lp="ms:fAddr">
               <div class="ms-num muted"><b>${d.fAddr}</b><span>单</span></div>
               <div class="ms-lbl">用户修改地址</div>
             </div>
@@ -1339,11 +1350,11 @@ function renderMonthlyStatsHtml() {
             <span class="ms-sec-link" onclick="showToast('准时率 = 准时送达单量 / 总已完成单量')">查看说明 ›</span>
           </div>
           <div class="ms-grid-2">
-            <div class="ms-col">
+            <div class="ms-col" data-lp="ms:onTime">
               <div class="ms-num"><b>${d.onTime}</b><span>%</span></div>
               <div class="ms-lbl">配送准时率</div>
             </div>
-            <div class="ms-col ms-border-l">
+            <div class="ms-col ms-border-l" data-lp="ms:avgMin">
               <div class="ms-num"><b>${d.avgMin}</b><span>分钟</span></div>
               <div class="ms-lbl">平均配送时长</div>
             </div>
@@ -1410,12 +1421,14 @@ function switchRankTab(t) {
 
 function renderStationRankHtml(r) {
   const board = RANK_BOARD_DATA[rankTab];
+  const rov = state.rankOverrides || {};
   const rowsHtml = board.list
-    .map((item) => {
+    .map((item, idx) => {
       const badgeHtml =
         item.rank <= 3
           ? `<img class="rk-crown" src="./assets/orig/rank-crown-${item.rank}.png" alt="${item.rank}">`
           : `<span class="rk-num-badge">${item.rank}</span>`;
+      const ordVal = rov[`${rankTab}:${idx}`] !== undefined ? rov[`${rankTab}:${idx}`] : item.orders;
       return `
         <div class="rk-row">
           <div class="rk-c-rank">${badgeHtml}</div>
@@ -1423,13 +1436,15 @@ function renderStationRankHtml(r) {
             <div class="rk-u-name">${item.name}</div>
             <div class="rk-u-tier">${item.tier}</div>
           </div>
-          <div class="rk-c-ord"><b>${item.orders}</b><span>单</span></div>
+          <div class="rk-c-ord" data-lp="rank-row:${rankTab}:${idx}"><b>${ordVal}</b><span>单</span></div>
         </div>
       `;
     })
     .join('');
 
   const myRankNum = String(r.rank || 'No.34').replace(/^No\./i, '') || board.myRank;
+  const myOrdVal = rov[`me:${rankTab}`] !== undefined ? rov[`me:${rankTab}`] : board.myOrders;
+  const myBestVal = rov.best !== undefined ? rov.best : 103;
   return `
     <div class="rk-wrap">
       <div class="rk-hero">
@@ -1468,13 +1483,13 @@ function renderStationRankHtml(r) {
       </div>
 
       <div class="rk-footer">
-        <div class="rk-me-rank"><span class="rk-num-badge">${myRankNum}</span></div>
+        <div class="rk-me-rank" data-lp="rider:rank"><span class="rk-num-badge">${myRankNum}</span></div>
         <div class="rk-me-info">
-          <div class="rk-me-name">${r.name}</div>
+          <div class="rk-me-name" data-lp="rider:name">${r.name}</div>
           <div class="rk-me-tier">${r.tier}</div>
-          <div class="rk-me-best" onclick="showToast('单日最高纪录：2026年11月15日 完成 103 单')">单日最高103单 <span class="rk-q-ico">?</span></div>
+          <div class="rk-me-best" onclick="showToast('单日最高纪录：2026年11月15日 完成 ' + ${myBestVal} + ' 单')" data-lp="rank-best">单日最高${myBestVal}单 <span class="rk-q-ico">?</span></div>
         </div>
-        <div class="rk-me-ord"><b>${board.myOrders}</b><span>单</span></div>
+        <div class="rk-me-ord" data-lp="rank-me:${rankTab}"><b>${myOrdVal}</b><span>单</span></div>
         <button class="rk-share-btn" onclick="showToast('已生成完单英雄榜战绩海报，可分享至微信')">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>

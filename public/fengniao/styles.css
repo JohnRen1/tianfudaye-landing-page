@@ -4663,3 +4663,9 @@ body {
   color: #8c9199;
   line-height: 1.45;
 }
+
+[data-lp] {
+  -webkit-touch-callout: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
