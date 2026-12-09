@@ -474,6 +474,7 @@ body {
 .work-avatar img {
   width: 100%;
   height: 100%;
+  transform: scale(1.22);
   object-fit: cover;
   display: block;
 }
@@ -924,11 +925,11 @@ body {
 }
 
 .g-icon svg {
-  width: 25px;
-  height: 25px;
+  width: 31px;
+  height: 31px;
   fill: none;
-  stroke: #111111;
-  stroke-width: 1.9;
+  stroke: #1b1b1b;
+  stroke-width: 1.75;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
@@ -1168,17 +1169,17 @@ body {
 }
 
 .income-year {
-  font-size: 14.5px;
+  font-size: 13.5px;
   color: #555555;
-  padding: 14px 4px 12px;
+  padding: 10px 4px 10px;
   font-weight: 400;
 }
 
 .bill-card {
   background: #ffffff;
   border-radius: 10px;
-  padding: 14px 14px 12px;
-  margin-bottom: 11px;
+  padding: 12px 14px 10px;
+  margin-bottom: 9px;
   cursor: pointer;
   transition: transform 0.12s ease;
 }
@@ -1209,7 +1210,7 @@ body {
 }
 
 .bill-range {
-  font-size: 13px;
+  font-size: 12.5px;
   color: #555555;
   font-weight: 400;
   letter-spacing: 0.05px;
@@ -1230,14 +1231,14 @@ body {
 
 .bill-num {
   font-family: "PingFang SC", "Helvetica Neue", -apple-system, sans-serif;
-  font-size: 18px;
+  font-size: 16.5px;
   font-weight: 600;
   letter-spacing: -0.35px;
   line-height: 1;
 }
 
 .bill-unit {
-  font-size: 15.5px;
+  font-size: 14px;
   font-weight: 500;
   margin-left: 1px;
 }
@@ -1253,16 +1254,16 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 13.5px;
-  line-height: 28px;
+  font-size: 13px;
+  line-height: 25px;
 }
 
 .bill-k {
-  color: #666666;
+  color: #232323;
 }
 
 .bill-v {
-  color: #4a4e54;
+  color: #232323;
   font-variant-numeric: proportional-nums;
   letter-spacing: -0.2px;
 }

@@ -11,7 +11,13 @@ const DEFAULT_DATA = {
     todayOrders: 0,
     balance: '10.60',
     dispatchScore: 1414,
-    signedIn: false
+    signedIn: false,
+    bellCount: 26,
+    riderId: '1035540162',
+    phone: '132****2211',
+    healthStatus: '生效中',
+    vehicleStatus: '生效中',
+    gearStatus: '生效中'
   },
   year: 2026,
   bills: [
@@ -210,6 +216,14 @@ const DEFAULT_DATA = {
   scheduleShiftOverrides: {},
   monthlyStatsOverrides: { this: {}, last: {} },
   rankOverrides: {},
+  ordCalOverrides: {},
+  incomePlanOverrides: {},
+  watermarkSettings: {
+    mode: 'biz',
+    format: 'id',
+    riderId: '1035540162',
+    customText: ''
+  },
   hallOrders: {
     new: [
       {
@@ -300,6 +314,17 @@ function loadState() {
       if (!parsed.scheduleShiftOverrides) parsed.scheduleShiftOverrides = {};
       if (!parsed.monthlyStatsOverrides) parsed.monthlyStatsOverrides = { this: {}, last: {} };
       if (!parsed.rankOverrides) parsed.rankOverrides = {};
+      if (!parsed.ordCalOverrides) parsed.ordCalOverrides = {};
+      if (!parsed.incomePlanOverrides) parsed.incomePlanOverrides = {};
+      if (parsed.rider.bellCount === undefined) parsed.rider.bellCount = 26;
+      if (!parsed.rider.riderId) parsed.rider.riderId = '1035540162';
+      if (!parsed.rider.phone) parsed.rider.phone = '132****2211';
+      if (!parsed.rider.healthStatus) parsed.rider.healthStatus = '生效中';
+      if (!parsed.rider.vehicleStatus) parsed.rider.vehicleStatus = '生效中';
+      if (!parsed.rider.gearStatus) parsed.rider.gearStatus = '生效中';
+      if (!parsed.watermarkSettings) {
+        parsed.watermarkSettings = { mode: 'biz', format: 'id', riderId: '1035540162', customText: '' };
+      }
       return parsed;
     }
   } catch (_) {}
@@ -355,8 +380,12 @@ function applyViewState() {
   if (meta) meta.setAttribute('content', theme);
   const cap = document.getElementById('ios-status-cap');
   if (cap) cap.style.backgroundColor = theme;
+  const wm = document.getElementById('app-watermark');
+  const ws = state.watermarkSettings || { mode: 'biz' };
+  const wmVisible = ws.mode === 'all' || (ws.mode !== 'off' && top !== 'work' && top !== 'settings');
+  if (wm) wm.style.display = wmVisible ? 'block' : 'none';
   const wmTrace = document.getElementById('app-wm-trace');
-  if (wmTrace) wmTrace.style.display = top === 'hall' || top === 'orders' ? 'block' : 'none';
+  if (wmTrace) wmTrace.style.display = ws.mode !== 'off' && (top === 'hall' || top === 'orders') ? 'block' : 'none';
   if (window.innerWidth < 640) {
     document.documentElement.style.backgroundColor = '#f5f6f8';
     document.body.style.backgroundColor = '#f5f6f8';
@@ -429,9 +458,17 @@ function openScanBindSheet() {
 function updateWatermark() {
   const wm = document.getElementById('app-watermark');
   const trace = document.getElementById('app-wm-trace');
+  const ws = state.watermarkSettings || { mode: 'biz', format: 'id', riderId: '1035540162', customText: '' };
   const riderName = (state.rider && state.rider.name) || '李佳琦';
-  const riderId = '1035540162';
-  const label = `${riderName} ID${riderId}`;
+  const riderId = ws.riderId || '1035540162';
+  let label = `${riderName} ID${riderId}`;
+  if (ws.format === 'knight') {
+    label = `${riderName} KnightID${riderId}`;
+  } else if (ws.format === 'space') {
+    label = `${riderName} ${riderId}`;
+  } else if (ws.format === 'custom' && ws.customText) {
+    label = ws.customText;
+  }
   if (wm) {
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="140"><g transform="rotate(-24 120 70)" fill="rgba(0,0,0,0.036)" font-family="-apple-system,PingFang SC,sans-serif" font-size="12.5" font-weight="400"><text x="14" y="42">${label}</text><text x="134" y="112">${label}</text></g></svg>`;
     wm.style.backgroundImage = `url("data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}")`;
@@ -471,6 +508,12 @@ function renderAll() {
   if (walPend && state.wallet) walPend.textContent = state.wallet.pending || '0.50';
   const walCoins = document.getElementById('wal-coins');
   if (walCoins && state.wallet) walCoins.textContent = state.wallet.coins ?? 16;
+  const bellEl = document.getElementById('hv2-bell-badge');
+  if (bellEl) {
+    const cnt = Number(r.bellCount ?? 26);
+    bellEl.textContent = cnt > 99 ? '99+' : String(cnt);
+    bellEl.style.display = cnt > 0 ? 'inline-flex' : 'none';
+  }
   const walSta = document.getElementById('wal-station');
   if (walSta) walSta.textContent = r.station;
   document.getElementById('inc-year').textContent = state.year;
@@ -917,33 +960,43 @@ function closeOrdersNotice() {
   renderOrders();
 }
 
+function getOrdDayData(item) {
+  const ov = (state.ordCalOverrides && state.ordCalOverrides[item.key]) || {};
+  const done = ov.done !== undefined ? Number(ov.done) : item.isToday ? Number(state.rider.todayOrders || 0) : item.done;
+  const cancel = ov.cancel !== undefined ? Number(ov.cancel) : 0;
+  const sub = ov.sub !== undefined ? String(ov.sub) : item.sub || '';
+  return { done, cancel, sub };
+}
+
 function renderOrders() {
   const body = document.getElementById('orders-body');
   if (!body) return;
   const curDay = ORD_CAL_DAYS.find((x) => x && x.key === ordSelectedKey) || ORD_CAL_DAYS[ORD_CAL_DAYS.length - 1];
+  const curData = getOrdDayData(curDay);
   const titleEl = document.getElementById('ord-nav-title');
   const caretEl = document.getElementById('ord-caret');
   if (titleEl) titleEl.textContent = curDay.isToday ? '今日订单' : curDay.label + '订单';
   if (caretEl) caretEl.textContent = ordCalOpen ? '▴' : '▾';
 
-  const doneCnt = curDay.isToday ? Number(state.rider.todayOrders || 0) : curDay.done;
-  const cancelCnt = 0;
-  const transCnt = curDay.sub ? Number(curDay.sub) : 0;
+  const doneCnt = curData.done;
+  const cancelCnt = curData.cancel;
+  const transCnt = curData.sub ? Number(curData.sub) : 0;
 
   const calCells = ORD_CAL_DAYS.map((item) => {
     if (!item) return '<div class="ord-cal-cell empty"></div>';
     const isOn = item.key === ordSelectedKey;
+    const dData = getOrdDayData(item);
     if (item.isToday) {
       return `
-        <div class="ord-cal-cell${isOn ? ' on' : ''}" onclick="selectOrdersDate('${item.key}')">
+        <div class="ord-cal-cell${isOn ? ' on' : ''}" onclick="selectOrdersDate('${item.key}')" data-lp="ord-cal:${item.key}">
           <div class="ord-cal-today">今</div>
         </div>
       `;
     }
     return `
-      <div class="ord-cal-cell${isOn ? ' on' : ''}" onclick="selectOrdersDate('${item.key}')">
+      <div class="ord-cal-cell${isOn ? ' on' : ''}" onclick="selectOrdersDate('${item.key}')" data-lp="ord-cal:${item.key}">
         <div class="ord-cal-d">${item.d}</div>
-        <div class="ord-cal-stat"><b>${item.done}</b>${item.sub ? `<i>|</i><span>${item.sub}</span>` : ''}</div>
+        <div class="ord-cal-stat"><b>${dData.done}</b>${dData.sub && Number(dData.sub) > 0 ? `<i>|</i><span>${dData.sub}</span>` : ''}</div>
       </div>
     `;
   }).join('');
@@ -998,9 +1051,9 @@ function renderOrders() {
     `
     }
     <div class="ord-tabs">
-      <div class="ord-tab${ordActiveTab === 0 ? ' on' : ''}" onclick="switchOrdersTab(0)">完成单 (${doneCnt})${ordActiveTab === 0 ? '<i></i>' : ''}</div>
-      <div class="ord-tab${ordActiveTab === 1 ? ' on' : ''}" onclick="switchOrdersTab(1)">取消单 (${cancelCnt})${ordActiveTab === 1 ? '<i></i>' : ''}</div>
-      <div class="ord-tab${ordActiveTab === 2 ? ' on' : ''}" onclick="switchOrdersTab(2)">转单 (${transCnt})${ordActiveTab === 2 ? '<i></i>' : ''}</div>
+      <div class="ord-tab${ordActiveTab === 0 ? ' on' : ''}" onclick="switchOrdersTab(0)" data-lp="ord-cal:${curDay.key}">完成单 (${doneCnt})${ordActiveTab === 0 ? '<i></i>' : ''}</div>
+      <div class="ord-tab${ordActiveTab === 1 ? ' on' : ''}" onclick="switchOrdersTab(1)" data-lp="ord-cal:${curDay.key}">取消单 (${cancelCnt})${ordActiveTab === 1 ? '<i></i>' : ''}</div>
+      <div class="ord-tab${ordActiveTab === 2 ? ' on' : ''}" onclick="switchOrdersTab(2)" data-lp="ord-cal:${curDay.key}">转单 (${transCnt})${ordActiveTab === 2 ? '<i></i>' : ''}</div>
     </div>
     <div class="ord-content">${listHtml}</div>
     ${
@@ -1062,6 +1115,8 @@ function populateSettings() {
   if (swNew) swNew.checked = hs.showNew !== false;
   if (swPick) swPick.checked = hs.showPick !== false;
   if (swDel) swDel.checked = hs.showDeliver !== false;
+  const bellIn = document.getElementById('ed-bell-count');
+  if (bellIn) bellIn.value = r.bellCount ?? 26;
   const ss = state.scheduleSettings || { todayDay: 9, todayStatus: 'none', okUntilMmdd: 1207, missDays: '' };
   const schTodayEl = document.getElementById('ed-sch-today');
   const schStatusEl = document.getElementById('ed-sch-today-status');
@@ -1071,11 +1126,28 @@ function populateSettings() {
   if (schStatusEl) schStatusEl.value = ss.todayStatus || 'none';
   if (schUntilEl) schUntilEl.value = String(ss.okUntilMmdd || 1207);
   if (schMissEl) schMissEl.value = ss.missDays || '';
+  const ws = state.watermarkSettings || { mode: 'biz', format: 'id', riderId: '1035540162', customText: '' };
+  const wmModeEl = document.getElementById('ed-wm-mode');
+  const wmFmtEl = document.getElementById('ed-wm-format');
+  const wmIdEl = document.getElementById('ed-wm-id');
+  const wmCustEl = document.getElementById('ed-wm-custom');
+  if (wmModeEl) wmModeEl.value = ws.mode || 'biz';
+  if (wmFmtEl) wmFmtEl.value = ws.format || 'id';
+  if (wmIdEl) wmIdEl.value = ws.riderId || '1035540162';
+  if (wmCustEl) wmCustEl.value = ws.customText || '';
   document.getElementById('ed-name').value = r.name;
+  const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+  setVal('ed-rider-id', r.riderId || '1035540162');
+  setVal('ed-phone', r.phone || '132****2211');
+  setVal('ed-health', r.healthStatus || '生效中');
+  setVal('ed-vehicle', r.vehicleStatus || '生效中');
+  setVal('ed-gear', r.gearStatus || '生效中');
   document.getElementById('ed-station').value = r.station;
   document.getElementById('ed-rank').value = r.rank;
   document.getElementById('ed-level').value = r.level;
   document.getElementById('ed-tier').value = r.tier;
+  const edWeather = document.getElementById('ed-weather');
+  if (edWeather) edWeather.value = r.weather || '阴·-4°';
   document.getElementById('ed-orders').value = r.todayOrders;
   document.getElementById('ed-balance').value = r.balance;
   document.getElementById('ed-score').value = r.dispatchScore;
@@ -1104,6 +1176,8 @@ function saveSettings() {
     showPick: swPick ? swPick.checked : true,
     showDeliver: swDel ? swDel.checked : true
   };
+  const bellIn = document.getElementById('ed-bell-count');
+  if (bellIn) r.bellCount = Math.max(0, parseInt(bellIn.value, 10) || 0);
   const schTodayEl = document.getElementById('ed-sch-today');
   const schStatusEl = document.getElementById('ed-sch-today-status');
   const schUntilEl = document.getElementById('ed-sch-ok-until');
@@ -1118,11 +1192,29 @@ function saveSettings() {
   if (typeof schSelectedDay !== 'undefined') {
     schSelectedDay = nextToday;
   }
+  const wmModeEl = document.getElementById('ed-wm-mode');
+  const wmFmtEl = document.getElementById('ed-wm-format');
+  const wmIdEl = document.getElementById('ed-wm-id');
+  const wmCustEl = document.getElementById('ed-wm-custom');
+  state.watermarkSettings = {
+    mode: wmModeEl ? wmModeEl.value : 'biz',
+    format: wmFmtEl ? wmFmtEl.value : 'id',
+    riderId: (wmIdEl ? wmIdEl.value.trim() : '') || '1035540162',
+    customText: wmCustEl ? wmCustEl.value.trim() : ''
+  };
   r.name = document.getElementById('ed-name').value.trim() || r.name;
+  const getVal = (id) => (document.getElementById(id)?.value || '').trim();
+  if (getVal('ed-rider-id')) r.riderId = getVal('ed-rider-id');
+  if (getVal('ed-phone')) r.phone = getVal('ed-phone');
+  if (getVal('ed-health')) r.healthStatus = getVal('ed-health');
+  if (getVal('ed-vehicle')) r.vehicleStatus = getVal('ed-vehicle');
+  if (getVal('ed-gear')) r.gearStatus = getVal('ed-gear');
   r.station = document.getElementById('ed-station').value.trim() || r.station;
   r.rank = document.getElementById('ed-rank').value.trim() || r.rank;
   r.level = document.getElementById('ed-level').value.trim() || r.level;
   r.tier = document.getElementById('ed-tier').value.trim() || r.tier;
+  const edWeather = document.getElementById('ed-weather');
+  if (edWeather && edWeather.value.trim()) r.weather = edWeather.value.trim();
   r.todayOrders = Number(document.getElementById('ed-orders').value) || 0;
   r.balance = document.getElementById('ed-balance').value.trim() || '0.00';
   r.dispatchScore = Number(document.getElementById('ed-score').value) || 0;
@@ -1360,6 +1452,10 @@ function refreshCurrentSubPage() {
       bodyEl.innerHTML = renderDispatchHtml(state.rider);
     } else if (currentSubPage === 'station-rank' && typeof renderStationRankHtml === 'function') {
       bodyEl.innerHTML = renderStationRankHtml(state.rider);
+    } else if (currentSubPage === 'income-plan' && typeof renderIncomePlanHtml === 'function') {
+      bodyEl.innerHTML = renderIncomePlanHtml(state.rider);
+    } else if (currentSubPage === 'profile') {
+      openPage('profile', true);
     }
   }
 }
@@ -1386,7 +1482,9 @@ const MS_FIELD_LABELS = {
 const RIDER_FIELD_LABELS = {
   name: '骑手姓名', rank: '站点排名(如 No.34)', level: '骑士等级',
   weather: '实时天气(如 阴·-4°)', todayOrders: '今日完成单量',
-  balance: '钱包余额(元)', dispatchScore: '派单分'
+  balance: '钱包余额(元)', dispatchScore: '派单分',
+  riderId: '骑士ID', phone: '手机号',
+  healthStatus: '健康证状态', vehicleStatus: '交通工具状态', gearStatus: '我的装备状态'
 };
 
 function openLpEditSheet(spec) {
@@ -1416,6 +1514,44 @@ function openLpEditSheet(spec) {
       <div class="sheet-title">修改 ${title}</div>
       <div class="form-row"><label>小时</label><input id="lp-in-1" type="number" min="0" value="${curH}"></div>
       <div class="form-row"><label>分钟</label><input id="lp-in-2" type="number" min="0" max="59" value="${curM}"></div>
+      <button class="order-btn" style="margin-top:14px;" onclick="saveLpEdit()">保存修改</button>
+      <button class="order-btn" style="margin-top:8px;background:#f2f3f5;color:#555;" onclick="closeSheet()">取消</button>
+    `);
+    return;
+  }
+
+  if (kind === 'income-plan') {
+    const idx = Number(parts[1]);
+    const base = (typeof INCOME_PLANS !== 'undefined' && INCOME_PLANS[idx]) || {};
+    const ov = (state.incomePlanOverrides && state.incomePlanOverrides[idx]) || {};
+    const active = ov.active !== undefined ? ov.active : base.active;
+    const confirm = ov.confirm !== undefined ? ov.confirm : base.confirm || '';
+    const period = ov.period !== undefined ? ov.period : base.period || '';
+    openSheet(`
+      <div class="sheet-title">修改 ${base.title || '收入方案'}</div>
+      <div class="form-row"><label>方案状态</label>
+        <select id="lp-in-1">
+          <option value="1" ${active ? 'selected' : ''}>生效中</option>
+          <option value="0" ${!active ? 'selected' : ''}>已失效</option>
+        </select>
+      </div>
+      <div class="form-row"><label>确认时间</label><input id="lp-in-2" type="text" value="${confirm}"></div>
+      <div class="form-row"><label>生效周期</label><input id="lp-in-3" type="text" value="${period}"></div>
+      <button class="order-btn" style="margin-top:14px;" onclick="saveLpEdit()">保存修改</button>
+      <button class="order-btn" style="margin-top:8px;background:#f2f3f5;color:#555;" onclick="closeSheet()">取消</button>
+    `);
+    return;
+  }
+
+  if (kind === 'ord-cal') {
+    const key = parts[1];
+    const item = (typeof ORD_CAL_DAYS !== 'undefined' && ORD_CAL_DAYS.find((x) => x && x.key === key)) || { key, label: key, done: 0, sub: '' };
+    const dData = getOrdDayData(item);
+    openSheet(`
+      <div class="sheet-title">修改 ${item.label || key} 订单数</div>
+      <div class="form-row"><label>完成单量</label><input id="lp-in-1" type="number" min="0" value="${dData.done}"></div>
+      <div class="form-row"><label>取消单量</label><input id="lp-in-2" type="number" min="0" value="${dData.cancel}"></div>
+      <div class="form-row"><label>转单量</label><input id="lp-in-3" type="number" min="0" value="${dData.sub || 0}"></div>
       <button class="order-btn" style="margin-top:14px;" onclick="saveLpEdit()">保存修改</button>
       <button class="order-btn" style="margin-top:8px;background:#f2f3f5;color:#555;" onclick="closeSheet()">取消</button>
     `);
@@ -1495,6 +1631,25 @@ function openLpEditSheet(spec) {
     title = '单日最高纪录(单)';
     val = rov.best !== undefined ? rov.best : 103;
     inputType = 'number';
+  } else if (kind === 'income-plan') {
+    if (!state.incomePlanOverrides) state.incomePlanOverrides = {};
+    const idx = Number(parts[1]);
+    const v3 = (document.getElementById('lp-in-3')?.value || '').trim();
+    state.incomePlanOverrides[idx] = {
+      active: v1 === '1',
+      confirm: v2 || undefined,
+      period: v3 || undefined
+    };
+  } else if (kind === 'ord-cal') {
+    if (!state.ordCalOverrides) state.ordCalOverrides = {};
+    const key = parts[1];
+    const v3 = (document.getElementById('lp-in-3')?.value || '').trim();
+    const doneNum = Math.max(0, parseInt(v1, 10) || 0);
+    const cancelNum = Math.max(0, parseInt(v2, 10) || 0);
+    const subNum = Math.max(0, parseInt(v3, 10) || 0);
+    state.ordCalOverrides[key] = { done: doneNum, cancel: cancelNum, sub: subNum > 0 ? String(subNum) : '' };
+    const todayItem = typeof ORD_CAL_DAYS !== 'undefined' && ORD_CAL_DAYS.find((x) => x && x.key === key && x.isToday);
+    if (todayItem) state.rider.todayOrders = doneNum;
   } else if (kind === 'bill') {
     const idx = Number(parts[1]);
     const b = state.bills[idx];
@@ -1568,6 +1723,25 @@ function saveLpEdit() {
   } else if (kind === 'rank-best') {
     if (!state.rankOverrides) state.rankOverrides = {};
     state.rankOverrides.best = Math.max(0, parseInt(v1, 10) || 0);
+  } else if (kind === 'income-plan') {
+    if (!state.incomePlanOverrides) state.incomePlanOverrides = {};
+    const idx = Number(parts[1]);
+    const v3 = (document.getElementById('lp-in-3')?.value || '').trim();
+    state.incomePlanOverrides[idx] = {
+      active: v1 === '1',
+      confirm: v2 || undefined,
+      period: v3 || undefined
+    };
+  } else if (kind === 'ord-cal') {
+    if (!state.ordCalOverrides) state.ordCalOverrides = {};
+    const key = parts[1];
+    const v3 = (document.getElementById('lp-in-3')?.value || '').trim();
+    const doneNum = Math.max(0, parseInt(v1, 10) || 0);
+    const cancelNum = Math.max(0, parseInt(v2, 10) || 0);
+    const subNum = Math.max(0, parseInt(v3, 10) || 0);
+    state.ordCalOverrides[key] = { done: doneNum, cancel: cancelNum, sub: subNum > 0 ? String(subNum) : '' };
+    const todayItem = typeof ORD_CAL_DAYS !== 'undefined' && ORD_CAL_DAYS.find((x) => x && x.key === key && x.isToday);
+    if (todayItem) state.rider.todayOrders = doneNum;
   } else if (kind === 'bill') {
     const b = state.bills[Number(parts[1])];
     const g = parseFloat(v1);
@@ -1580,6 +1754,7 @@ function saveLpEdit() {
 
   saveState();
   renderAll();
+  if (navStack[navStack.length - 1] === 'orders') renderOrders();
   refreshCurrentSubPage();
   closeSheet();
   showToast('已更新');

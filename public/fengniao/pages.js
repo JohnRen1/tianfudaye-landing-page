@@ -48,7 +48,7 @@ function openPage(pageId, isBackNav) {
             <div class="pf-row pf-avatar-row" onclick="showToast('当前使用官方认证骑士头像')">
               <span class="pf-label">头像</span>
               <div class="pf-right pf-right-noarrow">
-                <img class="pf-avatar" src="./assets/orig/avatar.png" alt="头像">
+                <img class="pf-avatar" src="./assets/official/avatar_rider.png" alt="头像">
               </div>
             </div>
             <div class="pf-row" onclick="showToast('实名认证：' + state.rider.name + '（已完成）')">
@@ -59,23 +59,23 @@ function openPage(pageId, isBackNav) {
                 ${pfArrow}
               </div>
             </div>
-            <div class="pf-row" onclick="showToast('已复制骑士ID：1035540162')">
+            <div class="pf-row" onclick="showToast('已复制骑士ID：' + (state.rider.riderId || '1035540162'))" data-lp="rider:riderId">
               <span class="pf-label">骑士ID</span>
               <div class="pf-right pf-right-noarrow">
-                <span class="pf-val">1035540162</span>
+                <span class="pf-val">${r.riderId || '1035540162'}</span>
               </div>
             </div>
-            <div class="pf-row" onclick="showToast('当前登录手机号：132****2211')">
+            <div class="pf-row" onclick="showToast('当前登录手机号：' + (state.rider.phone || '132****2211'))" data-lp="rider:phone">
               <span class="pf-label">登录手机号</span>
               <div class="pf-right">
-                <span class="pf-val">132****2211</span>
+                <span class="pf-val">${r.phone || '132****2211'}</span>
                 ${pfArrow}
               </div>
             </div>
-            <div class="pf-row" onclick="showToast('已开启隐私虚拟号呼叫保护')">
+            <div class="pf-row" onclick="showToast('已开启隐私虚拟号呼叫保护')" data-lp="rider:phone">
               <span class="pf-label">呼叫号码设置</span>
               <div class="pf-right">
-                <span class="pf-val">132****2211</span>
+                <span class="pf-val">${r.phone || '132****2211'}</span>
                 ${pfArrow}
               </div>
             </div>
@@ -89,24 +89,24 @@ function openPage(pageId, isBackNav) {
           </div>
 
           <div class="pf-group">
-            <div class="pf-row" onclick="openPage('health-cert')">
+            <div class="pf-row" onclick="openPage('health-cert')" data-lp="rider:healthStatus">
               <span class="pf-label">健康证</span>
               <div class="pf-right">
-                <span class="pf-val">生效中</span>
+                <span class="pf-val">${r.healthStatus || '生效中'}</span>
                 ${pfArrow}
               </div>
             </div>
-            <div class="pf-row" onclick="openPage('vehicle')">
+            <div class="pf-row" onclick="openPage('vehicle')" data-lp="rider:vehicleStatus">
               <span class="pf-label">交通工具</span>
               <div class="pf-right">
-                <span class="pf-val">生效中</span>
+                <span class="pf-val">${r.vehicleStatus || '生效中'}</span>
                 ${pfArrow}
               </div>
             </div>
-            <div class="pf-row" onclick="openPage('mall')">
+            <div class="pf-row" onclick="openPage('mall')" data-lp="rider:gearStatus">
               <span class="pf-label">我的装备</span>
               <div class="pf-right">
-                <span class="pf-val">生效中</span>
+                <span class="pf-val">${r.gearStatus || '生效中'}</span>
                 ${pfArrow}
               </div>
             </div>
@@ -1001,20 +1001,27 @@ const INCOME_PLANS = [
 ];
 
 function renderIncomePlanHtml(r) {
+  const ipOv = state.incomePlanOverrides || {};
   return `<div class="ip-wrap">${INCOME_PLANS.map(
-    (p) => `
-    <div class="ip-card" onclick="openPlanSheet()">
+    (base, idx) => {
+      const ov = ipOv[idx] || {};
+      const active = ov.active !== undefined ? ov.active : base.active;
+      const confirm = ov.confirm !== undefined ? ov.confirm : base.confirm;
+      const period = ov.period !== undefined ? ov.period : base.period;
+      return `
+    <div class="ip-card" onclick="openPlanSheet()" data-lp="income-plan:${idx}">
       <div class="ip-head">
-        <span class="ip-title">${p.title}</span>
-        <span class="ip-status ${p.active ? 'active' : 'expired'}">
-          <i></i>${p.active ? '生效中' : '已失效'}<small>›</small>
+        <span class="ip-title">${base.title}</span>
+        <span class="ip-status ${active ? 'active' : 'expired'}">
+          <i></i>${active ? '生效中' : '已失效'}<small>›</small>
         </span>
       </div>
       <div class="ip-line">签约站点：${r.station}</div>
-      <div class="ip-line">确认时间：${p.confirm}</div>
-      <div class="ip-line">生效周期：${p.period}</div>
+      <div class="ip-line">确认时间：${confirm}</div>
+      <div class="ip-line">生效周期：${period}</div>
     </div>
-  `
+  `;
+    }
   ).join('')}</div>`;
 }
 
