@@ -2768,8 +2768,8 @@ body {
 
 .hv2-status-popover {
   position: absolute;
-  left: 39px;
-  top: 105px;
+  left: 38px;
+  top: calc(var(--safe-top) + 50px);
   width: 131px;
   height: 56px;
   background: #ffffff;
