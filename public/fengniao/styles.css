@@ -1611,7 +1611,8 @@ body {
   flex-shrink: 0;
 }
 
-.form-row input {
+.form-row input,
+.form-row select {
   flex: 1;
   max-width: 190px;
   text-align: right;

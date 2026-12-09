@@ -189,6 +189,12 @@ const DEFAULT_DATA = {
     showPick: false,
     showDeliver: false
   },
+  scheduleSettings: {
+    todayDay: 9,
+    todayStatus: 'none',
+    okUntilMmdd: 1207,
+    missDays: ''
+  },
   hallOrders: {
     new: [
       {
@@ -269,6 +275,9 @@ function loadState() {
       const parsed = JSON.parse(raw);
       if (!parsed.hallSettings) {
         parsed.hallSettings = { showNew: false, showPick: false, showDeliver: false };
+      }
+      if (!parsed.scheduleSettings) {
+        parsed.scheduleSettings = { todayDay: 9, todayStatus: 'none', okUntilMmdd: 1207, missDays: '' };
       }
       return parsed;
     }
@@ -1028,6 +1037,15 @@ function populateSettings() {
   if (swNew) swNew.checked = hs.showNew !== false;
   if (swPick) swPick.checked = hs.showPick !== false;
   if (swDel) swDel.checked = hs.showDeliver !== false;
+  const ss = state.scheduleSettings || { todayDay: 9, todayStatus: 'none', okUntilMmdd: 1207, missDays: '' };
+  const schTodayEl = document.getElementById('ed-sch-today');
+  const schStatusEl = document.getElementById('ed-sch-today-status');
+  const schUntilEl = document.getElementById('ed-sch-ok-until');
+  const schMissEl = document.getElementById('ed-sch-miss-days');
+  if (schTodayEl) schTodayEl.value = ss.todayDay || 9;
+  if (schStatusEl) schStatusEl.value = ss.todayStatus || 'none';
+  if (schUntilEl) schUntilEl.value = String(ss.okUntilMmdd || 1207);
+  if (schMissEl) schMissEl.value = ss.missDays || '';
   document.getElementById('ed-name').value = r.name;
   document.getElementById('ed-station').value = r.station;
   document.getElementById('ed-rank').value = r.rank;
@@ -1061,6 +1079,20 @@ function saveSettings() {
     showPick: swPick ? swPick.checked : true,
     showDeliver: swDel ? swDel.checked : true
   };
+  const schTodayEl = document.getElementById('ed-sch-today');
+  const schStatusEl = document.getElementById('ed-sch-today-status');
+  const schUntilEl = document.getElementById('ed-sch-ok-until');
+  const schMissEl = document.getElementById('ed-sch-miss-days');
+  const nextToday = Math.min(31, Math.max(1, parseInt(schTodayEl ? schTodayEl.value : '9', 10) || 9));
+  state.scheduleSettings = {
+    todayDay: nextToday,
+    todayStatus: schStatusEl ? schStatusEl.value : 'none',
+    okUntilMmdd: parseInt(schUntilEl ? schUntilEl.value : '1207', 10) || 1207,
+    missDays: schMissEl ? schMissEl.value.trim() : ''
+  };
+  if (typeof schSelectedDay !== 'undefined') {
+    schSelectedDay = nextToday;
+  }
   r.name = document.getElementById('ed-name').value.trim() || r.name;
   r.station = document.getElementById('ed-station').value.trim() || r.station;
   r.rank = document.getElementById('ed-rank').value.trim() || r.rank;

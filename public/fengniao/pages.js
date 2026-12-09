@@ -712,11 +712,27 @@ const SCH_SHIFTS_TEMPLATE = [
 // - 2026-01-01 .. 2026-11-06 => 'ok' (✓)
 // - 2026-11-07 .. 2026-12-09 => 'miss' (✗)
 // - 2026-12-10 .. 2026-12-31 => 'none' (default)
+function getSchTodayDay() {
+  return (state.scheduleSettings && Number(state.scheduleSettings.todayDay)) || 9;
+}
+
 function getSchDayStatus(year, month, day) {
   if (year !== 2026) return 'none';
+  const ss = state.scheduleSettings || { todayDay: 9, todayStatus: 'none', okUntilMmdd: 1207, missDays: '' };
+  const todayDay = getSchTodayDay();
+  if (month === 12 && day === todayDay) {
+    return ss.todayStatus || 'none';
+  }
+  if (month === 12 && ss.missDays) {
+    const missList = ss.missDays
+      .split(/[,，\s]+/)
+      .map((s) => parseInt(s, 10))
+      .filter((n) => !Number.isNaN(n));
+    if (missList.includes(day)) return 'miss';
+  }
   const mmdd = month * 100 + day;
-  // 真机：12/7 有出勤（绿勾），其余显示灰点；11:00 前的历史为已出勤
-  if (mmdd >= 101 && mmdd <= 1207) return 'ok';
+  const okUntil = Number(ss.okUntilMmdd) || 1207;
+  if (mmdd >= 101 && mmdd <= okUntil) return 'ok';
   return 'none';
 }
 
@@ -787,7 +803,7 @@ function renderScheduleHtml() {
           : `onclick="showToast('${c.y}年${c.m}月${c.d}日 暂无排班数据')"`;
       return `
         <div class="${cls}" ${click}>
-          <div class="sch-day-num">${isSel && c.d === SCH_TODAY_DAY ? '今' : c.d}</div>
+          <div class="sch-day-num">${isSel && c.d === getSchTodayDay() ? '今' : c.d}</div>
           <div class="sch-day-mark">${schMarkSvg(c.status, isSel, c.muted)}</div>
         </div>
       `;

@@ -670,6 +670,37 @@
         </div>
 
         <div class="sec-card">
+          <div class="sec-title">排班出勤设置（实时生效）</div>
+          <div class="form-row">
+            <label for="ed-sch-today">今日日期 (12月)</label>
+            <input id="ed-sch-today" type="number" min="1" max="31">
+          </div>
+          <div class="form-row">
+            <label for="ed-sch-today-status">今日出勤状态</label>
+            <select id="ed-sch-today-status">
+              <option value="none">待出勤（灰点 •）</option>
+              <option value="ok">已达标（绿勾 ✓）</option>
+              <option value="miss">未达标（红叉 ✗）</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <label for="ed-sch-ok-until">历史连续达标至</label>
+            <select id="ed-sch-ok-until">
+              <option value="1207">12月7日（默认）</option>
+              <option value="1208">12月8日</option>
+              <option value="1209">12月9日</option>
+              <option value="1130">11月30日（12月全未达标）</option>
+              <option value="1106">11月6日</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <label for="ed-sch-miss-days">12月未达标(✗)日</label>
+            <input id="ed-sch-miss-days" type="text" placeholder="如 8,9（逗号分隔）">
+          </div>
+          <div class="switch-tip">选中「已达标 ✓」的日期时，时段卡片自动显示达标时长与单量；「未达标 ✗ / 待出勤 •」显示 0 时 0 分。</div>
+        </div>
+
+        <div class="sec-card">
           <div class="sec-title">骑士基础信息（实时生效）</div>
           <div class="form-row"><label>骑手姓名</label><input id="ed-name" type="text"></div>
           <div class="form-row"><label>发薪站点</label><input id="ed-station" type="text"></div>
