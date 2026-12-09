@@ -105,14 +105,15 @@ function openPage(pageId, isBackNav) {
             </div>
             <div class="pf-row" onclick="openPage('mall')" data-lp="rider:gearStatus">
               <span class="pf-label">我的装备</span>
-              <div class="pf-right">
-                <span class="pf-val">${r.gearStatus || '生效中'}</span>
-                ${pfArrow}
-              </div>
+              <div class="pf-right">${pfArrow}</div>
             </div>
           </div>
 
           <div class="pf-group">
+            <div class="pf-row" onclick="openPage('team')">
+              <span class="pf-label">团队资料</span>
+              <div class="pf-right">${pfArrow}</div>
+            </div>
             <div class="pf-row" onclick="showToast('所属站点：' + state.rider.station)">
               <span class="pf-label">详细资料</span>
               <div class="pf-right">${pfArrow}</div>
