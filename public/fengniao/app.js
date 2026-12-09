@@ -392,10 +392,10 @@ function applyViewState() {
   if (cap) cap.style.backgroundColor = theme;
   const wm = document.getElementById('app-watermark');
   const ws = state.watermarkSettings || { mode: 'biz' };
-  const wmVisible = ws.mode === 'all' || (ws.mode !== 'off' && top !== 'work' && top !== 'settings');
+  const wmVisible = ws.mode === 'all' || (ws.mode !== 'off' && top === 'hall');
   if (wm) wm.style.display = wmVisible ? 'block' : 'none';
   const wmTrace = document.getElementById('app-wm-trace');
-  if (wmTrace) wmTrace.style.display = ws.mode !== 'off' && (top === 'hall' || top === 'orders') ? 'block' : 'none';
+  if (wmTrace) wmTrace.style.display = ws.mode !== 'off' && top === 'hall' ? 'block' : 'none';
   if (window.innerWidth < 640) {
     document.documentElement.style.backgroundColor = '#f5f6f8';
     document.body.style.backgroundColor = '#f5f6f8';
