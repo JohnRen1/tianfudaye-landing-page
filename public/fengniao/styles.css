@@ -1211,14 +1211,14 @@ body {
 }
 
 .bill-month {
-  font-size: 15.5px;
+  font-size: 16px;
   font-weight: 600;
-  color: #111111;
+  color: #1a1a1a;
 }
 
 .bill-range {
-  font-size: 13.5px;
-  color: #555555;
+  font-size: 14px;
+  color: #666666;
   font-weight: 400;
   letter-spacing: 0.05px;
 }
@@ -1232,20 +1232,20 @@ body {
 .bill-amount {
   display: inline-flex;
   align-items: baseline;
-  color: #c28a37;
+  color: #e55b13;
   font-variant-numeric: proportional-nums;
 }
 
 .bill-num {
   font-family: "PingFang SC", "Helvetica Neue", -apple-system, sans-serif;
-  font-size: 17.5px;
-  font-weight: 600;
-  letter-spacing: -0.35px;
+  font-size: 18px;
+  font-weight: 500;
+  letter-spacing: -0.2px;
   line-height: 1;
 }
 
 .bill-unit {
-  font-size: 15px;
+  font-size: 15.5px;
   font-weight: 500;
   margin-left: 1px;
 }
@@ -1266,13 +1266,13 @@ body {
 }
 
 .bill-k {
-  color: #7a7f87;
+  color: #85888e;
 }
 
 .bill-v {
-  color: #232323;
+  color: #85888e;
   font-variant-numeric: proportional-nums;
-  letter-spacing: -0.2px;
+  letter-spacing: -0.1px;
 }
 
 .bill-status {

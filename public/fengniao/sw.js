@@ -1,4 +1,4 @@
-const CACHE_NAME = 'fengniao-pwa-v81';
+const CACHE_NAME = 'fengniao-pwa-v84';
 const ASSETS = [
   './',
   './index.html',
