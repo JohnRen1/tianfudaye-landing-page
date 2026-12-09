@@ -582,6 +582,7 @@ function openPage(pageId, isBackNav) {
   }
   bodyEl.innerHTML = def.html();
   go('page');
+  applyViewState();
   if (def.after) def.after();
 }
 

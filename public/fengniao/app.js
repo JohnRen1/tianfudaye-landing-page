@@ -301,12 +301,19 @@ function applyViewState() {
     if (id === top) el.classList.add('active');
     else if (id === prev) el.classList.add('under');
   });
-  const theme = top === 'hall' ? (isWorking ? '#fdeee7' : '#242424') : (VIEW_THEME[top] || '#ffffff');
+  let theme = VIEW_THEME[top] || '#ffffff';
+  if (top === 'hall') {
+    theme = isWorking ? '#fdeee7' : '#242424';
+  } else if (top === 'page' && typeof currentSubPage !== 'undefined' && currentSubPage === 'station-rank') {
+    theme = '#fbead0';
+  }
   const meta = document.getElementById('meta-theme-color');
   if (meta) meta.setAttribute('content', theme);
+  const cap = document.getElementById('ios-status-cap');
+  if (cap) cap.style.backgroundColor = theme;
   if (window.innerWidth < 640) {
-    document.documentElement.style.backgroundColor = theme;
-    document.body.style.backgroundColor = theme;
+    document.documentElement.style.backgroundColor = '#f5f6f8';
+    document.body.style.backgroundColor = '#f5f6f8';
   }
 
   const tabbar = document.getElementById('app-tabbar');
