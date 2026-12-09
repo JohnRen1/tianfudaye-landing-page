@@ -2045,14 +2045,17 @@ body {
 
 .sch-metrics {
   display: grid;
-  grid-template-columns: 1.15fr 1.05fr 0.9fr;
-  gap: 6px;
+  grid-template-columns: 1.28fr 1fr 0.84fr;
+  gap: 4px;
+  align-items: start;
 }
 
 .sch-m-lbl {
-  font-size: 12.5px;
+  font-size: 11.5px;
   color: #7a7f87;
   margin-bottom: 7px;
+  white-space: nowrap;
+  line-height: 1.2;
 }
 
 .sch-m-val {
@@ -2060,6 +2063,7 @@ body {
   align-items: baseline;
   gap: 2px;
   color: #1a1a1a;
+  white-space: nowrap;
 }
 
 .sch-m-val b {
