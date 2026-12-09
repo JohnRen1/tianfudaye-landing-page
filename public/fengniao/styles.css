@@ -2728,6 +2728,10 @@ body {
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.05);
 }
 
+.view-hall-v2.online .hv2-circle-btn .hv2-ico {
+  filter: invert(0.88);
+}
+
 .view-hall-v2.online .hv2-status-pill {
   background: rgba(255, 255, 255, 0.94);
   color: #1c1c1c;
