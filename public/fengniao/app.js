@@ -13,6 +13,7 @@ const DEFAULT_DATA = {
     dispatchScore: 1414,
     signedIn: false,
     bellCount: 26,
+    medals: 6,
     riderId: '1035540162',
     phone: '132****2211',
     healthStatus: '生效中',
@@ -41,8 +42,8 @@ const DEFAULT_DATA = {
       gross: '11958.75',
       advance: null,
       net: '11958.75',
-      status: '已出账，已打款',
-      statusType: 'paid',
+      status: '待出账',
+      statusType: 'pending',
       orders: 1776,
       basePay: '11745.00',
       subsidy: '438.00',
@@ -621,7 +622,7 @@ function renderBills() {
           </div>
           <div class="bill-row">
             <span class="bill-k">账单状态</span>
-            <span class="bill-status ${statusCls}"><i class="dot"></i>${b.status}</span>
+            <span class="bill-status ${statusCls}" data-lp="bill-status:${idx}"><i class="dot"></i>${b.status}</span>
           </div>
         </div>
       `;
@@ -1915,7 +1916,7 @@ const MS_FIELD_LABELS = {
 };
 
 const RIDER_FIELD_LABELS = {
-  name: '骑手姓名', rank: '站点排名(如 No.34)', level: '骑士等级',
+  name: '骑手姓名', rank: '站点排名(如 No.34)', medals: '已点亮荣誉勋章(枚)', level: '骑士等级',
   weather: '实时天气(如 阴·-4°)', todayOrders: '今日完成单量',
   balance: '钱包余额(元)', dispatchScore: '派单分',
   riderId: '骑士ID', phone: '手机号',
@@ -2035,6 +2036,25 @@ function openLpEditSheet(spec) {
     return;
   }
 
+  if (kind === 'bill-status') {
+    const idx = Number(parts[1]);
+    const b = state.bills && state.bills[idx];
+    if (!b) return;
+    openSheet(`
+      <div class="sheet-title">修改 ${b.month}月账单状态</div>
+      <div class="form-row"><label>账单状态</label>
+        <select id="lp-in-1">
+          <option value="ongoing" ${b.statusType === 'ongoing' ? 'selected' : ''}>进行中</option>
+          <option value="pending" ${b.statusType === 'pending' ? 'selected' : ''}>待出账</option>
+          <option value="paid" ${b.statusType === 'paid' ? 'selected' : ''}>已出账，已打款</option>
+        </select>
+      </div>
+      <button class="order-btn" style="margin-top:14px;" onclick="saveLpEdit()">保存修改</button>
+      <button class="order-btn" style="margin-top:8px;background:#f2f3f5;color:#555;" onclick="closeSheet()">取消</button>
+    `);
+    return;
+  }
+
   let title = '修改数值';
   let val = '';
   let inputType = 'text';
@@ -2042,8 +2062,8 @@ function openLpEditSheet(spec) {
   if (kind === 'rider') {
     const k = parts[1];
     title = RIDER_FIELD_LABELS[k] || k;
-    val = state.rider[k] ?? '';
-    if (k === 'todayOrders' || k === 'dispatchScore') inputType = 'number';
+    val = state.rider[k] ?? (k === 'medals' ? 6 : '');
+    if (k === 'todayOrders' || k === 'dispatchScore' || k === 'medals') inputType = 'number';
   } else if (kind === 'wallet') {
     const k = parts[1];
     title = k === 'pending' ? '即将到账金额(元)' : '金币数量';
@@ -2115,6 +2135,12 @@ function openLpEditSheet(spec) {
     state.ordCalOverrides[key] = { done: doneNum, cancel: cancelNum, sub: subNum > 0 ? String(subNum) : '' };
     const todayItem = typeof ORD_CAL_DAYS !== 'undefined' && ORD_CAL_DAYS.find((x) => x && x.key === key && x.isToday);
     if (todayItem) state.rider.todayOrders = doneNum;
+  } else if (kind === 'bill-status') {
+    const b = state.bills[Number(parts[1])];
+    if (b) {
+      b.statusType = v1 || 'paid';
+      b.status = v1 === 'ongoing' ? '进行中' : v1 === 'pending' ? '待出账' : '已出账，已打款';
+    }
   } else if (kind === 'bill') {
     const idx = Number(parts[1]);
     const b = state.bills[idx];
@@ -2148,7 +2174,7 @@ function saveLpEdit() {
 
   if (kind === 'rider') {
     const k = parts[1];
-    state.rider[k] = k === 'todayOrders' || k === 'dispatchScore' ? (parseInt(v1, 10) || 0) : v1 || state.rider[k];
+    state.rider[k] = (k === 'todayOrders' || k === 'dispatchScore' || k === 'medals') ? (parseInt(v1, 10) || 0) : v1 || state.rider[k];
   } else if (kind === 'wallet') {
     if (!state.wallet) state.wallet = { pending: '0.50', coins: 16 };
     state.wallet[parts[1]] = parts[1] === 'coins' ? (parseInt(v1, 10) || 0) : v1 || '0.00';
@@ -2212,6 +2238,12 @@ function saveLpEdit() {
     state.ordCalOverrides[key] = { done: doneNum, cancel: cancelNum, sub: subNum > 0 ? String(subNum) : '' };
     const todayItem = typeof ORD_CAL_DAYS !== 'undefined' && ORD_CAL_DAYS.find((x) => x && x.key === key && x.isToday);
     if (todayItem) state.rider.todayOrders = doneNum;
+  } else if (kind === 'bill-status') {
+    const b = state.bills[Number(parts[1])];
+    if (b) {
+      b.statusType = v1 || 'paid';
+      b.status = v1 === 'ongoing' ? '进行中' : v1 === 'pending' ? '待出账' : '已出账，已打款';
+    }
   } else if (kind === 'bill') {
     const b = state.bills[Number(parts[1])];
     const g = parseFloat(v1);
