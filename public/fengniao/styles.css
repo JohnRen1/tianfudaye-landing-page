@@ -829,24 +829,30 @@ body {
 }
 
 .mini-cat-title {
-  font-size: 16.5px;
+  position: relative;
+  z-index: 1;
+  font-size: 15px;
   font-weight: 700;
   color: #111111;
   line-height: 1.25;
 }
 
 .mini-cat-sub {
+  position: relative;
+  z-index: 1;
   margin-top: 4px;
-  font-size: 12.5px;
+  font-size: 11px;
+  line-height: 1.25;
   color: #4d5156;
+  white-space: nowrap;
 }
 
 .mini-cat-img {
   position: absolute;
-  right: 6px;
-  bottom: 4px;
-  width: 32px;
-  height: 32px;
+  right: -2px;
+  bottom: -4px;
+  width: 42px;
+  height: 42px;
   pointer-events: none;
 }
 
@@ -4766,4 +4772,269 @@ body {
   color: #ffffff;
   font-size: 16px;
   font-weight: 500;
+}
+
+/* =========================================================
+   账单详情 (1:1 复刻)
+   ========================================================= */
+.bd-nav-orange {
+  flex-shrink: 0;
+  padding-top: var(--safe-top);
+  background: linear-gradient(180deg, #ff6400 0%, #ff7314 100%);
+  color: #ffffff;
+}
+.bd-nav-title {
+  color: #ffffff;
+  font-size: 17px;
+  font-weight: 600;
+}
+.bd-nav-action {
+  border: none;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.96);
+  font-size: 14px;
+  font-weight: 400;
+  padding: 4px 4px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.bd-scroll {
+  background: #f5f5f5;
+}
+.bd-hero-bg {
+  background: linear-gradient(180deg, #ff7314 0%, #ff8b3d 34%, #f5f5f5 78%);
+  padding: 4px 12px 10px;
+}
+.bd-summary-card {
+  background: #ffffff;
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
+}
+.bd-notice-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 9px 12px;
+  background: linear-gradient(90deg, #fff5ec 0%, #fffaf6 50%, #fff5ec 100%);
+  font-size: 12px;
+  font-weight: 500;
+  color: #cb5d22;
+}
+.bd-gauge-wrap {
+  position: relative;
+  width: 300px;
+  height: 190px;
+  margin: 12px auto 0;
+}
+.bd-gauge-svg {
+  width: 300px;
+  height: 190px;
+  display: block;
+}
+.bd-gauge-inner {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 52px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.bd-gauge-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13.5px;
+  color: #4e5969;
+  line-height: 1.2;
+}
+.bd-eye-btn {
+  border: none;
+  background: transparent;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.bd-gauge-amount {
+  margin-top: 5px;
+  font-family: "DIN Alternate", "DINAlternate-Bold", -apple-system, sans-serif;
+  font-size: 38px;
+  font-weight: 700;
+  color: #1d2129;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.4px;
+}
+.bd-formula-pill {
+  margin-top: 9px;
+  max-width: 196px;
+  padding: 5px 10px;
+  border-radius: 10px;
+  background: #f5f6f8;
+  font-size: 10px;
+  line-height: 1.45;
+  color: #86909c;
+  text-align: center;
+}
+.bd-sum-pager {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  margin-top: 12px;
+}
+.bd-sum-pager::-webkit-scrollbar {
+  display: none;
+}
+.bd-sum-page {
+  flex: 0 0 100%;
+  scroll-snap-align: start;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  padding: 0 8px;
+}
+.bd-sum-item {
+  min-width: 0;
+}
+.bd-sum-k {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-size: 11.5px;
+  color: #4e5969;
+  white-space: nowrap;
+}
+.bd-sq {
+  width: 4px;
+  height: 4px;
+  border-radius: 1px;
+  flex-shrink: 0;
+}
+.bd-sum-v {
+  margin-top: 5px;
+  text-align: center;
+  font-family: "DIN Alternate", "DINAlternate-Bold", -apple-system, sans-serif;
+  font-size: 15.5px;
+  font-weight: 700;
+  color: #1d2129;
+  font-variant-numeric: tabular-nums;
+}
+.bd-sum-dots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 11px 0 12px;
+}
+.bd-dot {
+  width: 8px;
+  height: 3.5px;
+  border-radius: 2px;
+  background: #e5e6eb;
+  cursor: pointer;
+  transition: width 0.2s, background 0.2s;
+}
+.bd-dot.active {
+  width: 14px;
+  background: #ff6a00;
+}
+.bd-cards-wrap {
+  padding: 0 12px calc(24px + var(--safe-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.bd-card {
+  background: #ffffff;
+  border-radius: 14px;
+  padding: 15px 14px 12px;
+}
+.bd-card-head {
+  display: flex;
+  align-items: baseline;
+  margin-bottom: 12px;
+}
+.bd-card-title {
+  font-size: 16.5px;
+  font-weight: 700;
+  color: #1d2129;
+  line-height: 1.25;
+}
+.bd-card-sub {
+  margin-left: 8px;
+  font-size: 12px;
+  color: #86909c;
+  cursor: pointer;
+}
+.bd-thead {
+  font-size: 12px;
+  color: #86909c;
+  padding-bottom: 8px;
+}
+.bd-trow {
+  font-size: 14px;
+  color: #1d2129;
+  padding: 12px 0;
+  border-top: 0.5px solid #f2f3f5;
+}
+.bd-trow-4 {
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr 0.85fr 1.15fr;
+  align-items: center;
+}
+.bd-c1 { text-align: left; }
+.bd-c2 { text-align: center; font-variant-numeric: tabular-nums; }
+.bd-c3 { text-align: center; font-variant-numeric: tabular-nums; }
+.bd-c4 { text-align: right; font-variant-numeric: tabular-nums; }
+.bd-trow .bd-c4 { font-weight: 600; }
+.bd-trow-2 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.bd-val {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.bd-label-q {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.bd-q-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 1px solid #9aa0a6;
+  color: #86909c;
+  font-size: 10px;
+  line-height: 1;
+  cursor: pointer;
+}
+.bd-total-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 13px 0 2px;
+  border-top: 0.5px solid #f2f3f5;
+}
+.bd-total-k {
+  font-size: 14px;
+  color: #1d2129;
+  font-weight: 500;
+}
+.bd-total-v {
+  font-family: "DIN Alternate", "DINAlternate-Bold", -apple-system, sans-serif;
+  font-size: 16.5px;
+  color: #1d2129;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }

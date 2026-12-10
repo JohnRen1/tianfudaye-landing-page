@@ -38,16 +38,32 @@ const DEFAULT_DATA = {
     {
       month: 11,
       range: '11.01-11.30',
-      gross: '2280.50',
+      gross: '11958.75',
       advance: null,
-      net: '2280.50',
-      status: '待出账',
-      statusType: 'pending',
-      orders: 382,
-      basePay: '1960.50',
-      subsidy: '220.00',
-      reward: '100.00',
-      deduct: '0.00'
+      net: '11958.75',
+      status: '已出账，已打款',
+      statusType: 'paid',
+      orders: 1776,
+      basePay: '11745.00',
+      subsidy: '438.00',
+      reward: '106.50',
+      deduct: '110.00',
+      detail: {
+        net: 11958.75,
+        basePay: 11745.0,
+        orders: 1776,
+        longTerm: 100.0,
+        runReward: 6.5,
+        rwTime: 2.5,
+        rwBig: 1.0,
+        rwQuality: 0.0,
+        rwWeight: 3.0,
+        subsidy: 438.0,
+        vioCancel: 50.0,
+        vioReport: 30.0,
+        vioDeliver: 30.0,
+        otherDeduct: 220.75
+      }
     },
     {
       month: 10,
@@ -352,7 +368,7 @@ const VIEW_THEME = {
   onboarding: '#343434',
   work: '#180700',
   income: '#ffffff',
-  'bill-detail': '#ffffff',
+  'bill-detail': '#ff6a00',
   hall: '#242424',
   orders: '#ffffff',
   wallet: '#ff6200',
@@ -369,6 +385,16 @@ function cleanupFloatingOverlays() {
   if (typeof ordCalOpen !== 'undefined' && ordCalOpen) {
     ordCalOpen = false;
   }
+}
+
+
+function ensureBillDetailRendered() {
+  const view = document.getElementById('view-bill-detail');
+  const body = document.getElementById('bd-body');
+  if (!view || !body) return;
+  if (!view.classList.contains('active')) return;
+  if (body.innerHTML.trim()) return;
+  if (typeof openBillDetail === 'function') openBillDetail(0, true);
 }
 
 function applyViewState() {
@@ -400,6 +426,8 @@ function applyViewState() {
     document.documentElement.style.backgroundColor = '#f5f6f8';
     document.body.style.backgroundColor = '#f5f6f8';
   }
+
+  setTimeout(ensureBillDetailRendered, 0);
 
   const tabbar = document.getElementById('app-tabbar');
   if (tabbar) {
@@ -601,36 +629,408 @@ function renderBills() {
     .join('');
 }
 
-function openBillDetail(idx) {
+let bdAmountHidden = false;
+let bdCurrentIdx = 0;
+
+function toggleBdEye() {
+  bdAmountHidden = !bdAmountHidden;
+  openBillDetail(bdCurrentIdx, true);
+}
+
+function onBdSummaryScroll() {
+  const pager = document.getElementById('bd-sum-pager');
+  const dots = document.querySelectorAll('#bd-sum-dots .bd-dot');
+  if (!pager || !dots.length) return;
+  const page = pager.scrollLeft > pager.clientWidth * 0.4 ? 1 : 0;
+  dots.forEach((d, i) => d.classList.toggle('active', i === page));
+}
+
+function setBdSummaryPage(page) {
+  const pager = document.getElementById('bd-sum-pager');
+  if (!pager) return;
+  pager.scrollTo({ left: page * pager.clientWidth, behavior: 'smooth' });
+}
+
+function fmtBdVal(val, forceNeg) {
+  if (bdAmountHidden) return '****';
+  const num = Number(val) || 0;
+  if (forceNeg && num > 0) return `-${num.toFixed(2)}`;
+  return num.toFixed(2);
+}
+
+function parseCutoffDate(rangeStr, month) {
+  const parts = String(rangeStr || '').split(/[-–]/);
+  const end = (parts[1] || '').trim();
+  const m = end.match(/^(\d{1,2})\.(\d{1,2})$/);
+  if (m) return `${parseInt(m[1], 10)}月${parseInt(m[2], 10)}日`;
+  return `${month}月30日`;
+}
+
+
+// 仪表盘弧线几何：按真机截图拟合（中心 215,297.6 半径 128，起止角 190.9°→370.9°）
+const BD_GAUGE = { cx: 148, cy: 155, r: 123 };
+function bdArcPath(a0, a1) {
+  const rad = (d) => (d * Math.PI) / 180;
+  const pt = (a) => [BD_GAUGE.cx + BD_GAUGE.r * Math.cos(rad(a)), BD_GAUGE.cy + BD_GAUGE.r * Math.sin(rad(a))];
+  const [x0, y0] = pt(a0);
+  const [x1, y1] = pt(a1);
+  const large = Math.abs(a1 - a0) > 180 ? 1 : 0;
+  return `M ${x0.toFixed(1)} ${y0.toFixed(1)} A ${BD_GAUGE.r} ${BD_GAUGE.r} 0 ${large} 1 ${x1.toFixed(1)} ${y1.toFixed(1)}`;
+}
+
+function openBillDetail(idx, keepScroll) {
   const b = state.bills[idx];
   if (!b) return;
-  document.getElementById('bd-title').textContent = `${b.month}月账单明细`;
-  const advanceHtml = b.advance
-    ? `<div class="kv-row"><span class="k">预支薪资扣除</span><span class="v neg">${b.advance}</span></div>`
-    : '';
-  document.getElementById('bd-body').innerHTML = `
-    <div class="detail-hero">
-      <div class="detail-hero-label">${state.year}年${b.month}月预计实发薪资（元）</div>
-      <div class="detail-hero-num">${b.net}</div>
-      <div class="detail-hero-sub">计薪周期：${b.range} · ${b.status}</div>
+  bdCurrentIdx = idx;
+  document.getElementById('bd-title').textContent = '账单详情';
+
+  const cutoff = parseCutoffDate(b.range, b.month);
+  const netVal = Number(b.net) || 0;
+  const basePay = Number(b.basePay) || 0;
+  const orders = Number(b.orders) || 0;
+  const subsidy = Number(b.subsidy) || 0;
+  const rewardTotal = Number(b.reward) || 0;
+  const deductAbs = Math.abs(Number(b.deduct) || 0);
+  const advanceAbs = b.advance ? Math.abs(Number(b.advance) || 0) : 0;
+
+  // 1. 基础配送费阶梯明细
+  let baseRowsHtml = '';
+  if (orders > 450) {
+    const t1Orders = 450;
+    const t1Price = 4.0;
+    const t1Total = +(t1Orders * t1Price).toFixed(2);
+    const t2Orders = orders - t1Orders;
+    const t2Total = Math.max(0, +(basePay - t1Total).toFixed(2));
+    const t2Price = t2Orders > 0 ? +(t2Total / t2Orders).toFixed(2) : 0;
+    baseRowsHtml = `
+      <div class="bd-trow bd-trow-4">
+        <span class="bd-c1">1-450单</span>
+        <span class="bd-c2">${t1Orders}</span>
+        <span class="bd-c3">${t1Price.toFixed(2)}</span>
+        <span class="bd-c4">${fmtBdVal(t1Total)}</span>
+      </div>
+      <div class="bd-trow bd-trow-4">
+        <span class="bd-c1">451单起</span>
+        <span class="bd-c2">${t2Orders}</span>
+        <span class="bd-c3">${t2Price.toFixed(2)}</span>
+        <span class="bd-c4">${fmtBdVal(t2Total)}</span>
+      </div>
+    `;
+  } else {
+    const unitPrice = orders > 0 ? +(basePay / orders).toFixed(2) : 0;
+    baseRowsHtml = `
+      <div class="bd-trow bd-trow-4">
+        <span class="bd-c1">1-450单</span>
+        <span class="bd-c2">${orders}</span>
+        <span class="bd-c3">${unitPrice.toFixed(2)}</span>
+        <span class="bd-c4">${fmtBdVal(basePay)}</span>
+      </div>
+    `;
+  }
+
+  // 2. 长期奖励 & 跑单奖励拆分
+  const longTerm = rewardTotal >= 100 ? 100.0 : 0.0;
+  const runReward = Math.max(0, +(rewardTotal - longTerm).toFixed(2));
+  let rwTime = 0;
+  let rwBig = 0;
+  const rwQuality = 0;
+  let rwWeight = 0;
+  if (Math.abs(runReward - 6.5) < 0.001) {
+    rwTime = 2.5;
+    rwBig = 1.0;
+    rwWeight = 3.0;
+  } else if (runReward > 0) {
+    rwTime = +(runReward * 0.4).toFixed(2);
+    rwBig = +(runReward * 0.2).toFixed(2);
+    rwWeight = +(runReward - rwTime - rwBig).toFixed(2);
+  }
+
+  // 3. 违规扣款 & 其他扣款拆分
+  let vioCancel = 0;
+  let vioReport = 0;
+  let vioDeliver = 0;
+  let otherDeduct = 0;
+  if (deductAbs > 0) {
+    const vioTotal = +(deductAbs * 0.33).toFixed(2);
+    vioCancel = +(vioTotal * 0.45).toFixed(2);
+    vioReport = +(vioTotal * 0.275).toFixed(2);
+    vioDeliver = +(vioTotal - vioCancel - vioReport).toFixed(2);
+    otherDeduct = +(deductAbs - vioTotal).toFixed(2);
+  }
+  const vioSum = +(vioCancel + vioReport + vioDeliver).toFixed(2);
+  const otherDeductSum = +(otherDeduct + advanceAbs).toFixed(2);
+
+  const qIcon = `<span class="bd-q-icon" onclick="event.stopPropagation();showToast('具体计算规则请查看收入方案')">?</span>`;
+  const eyeIcon = bdAmountHidden
+    ? `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#86909c" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>`
+    : `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#86909c" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>`;
+
+  // 环形按各项金额占比：从 190.9° 起顺时针扫过 180°
+  const ringItems = [
+    { v: Math.max(basePay, 0), color: '#1668ff' },
+    { v: Math.max(longTerm, 0), color: '#e84d69' },
+    { v: Math.max(runReward, 0), color: '#7b4dff' },
+    { v: Math.max(subsidy, 0), color: '#5cc8a1' }
+  ];
+  const ringTotal = ringItems.reduce((sum, it) => sum + it.v, 0);
+  let ringAngle = 170;
+  const bdRingParts = ringTotal > 0
+    ? ringItems.filter(it => it.v > 0).map(it => {
+        const span = 200 * (it.v / ringTotal);
+        const d = bdArcPath(ringAngle, ringAngle + Math.max(span, 0.6));
+        ringAngle += span;
+        return { d, color: it.color };
+      })
+    : [];
+  if (!bdRingParts.length) bdRingParts.push({ d: bdArcPath(170, 170.6), color: '#1668ff' });
+
+  // 弧末端竖向色点
+  const endX = BD_GAUGE.cx + BD_GAUGE.r * Math.cos((370 * Math.PI) / 180);
+  const endY = BD_GAUGE.cy + BD_GAUGE.r * Math.sin((370 * Math.PI) / 180);
+  const tipColors = ['#e84d69', '#7b4dff', '#5cc8a1'];
+  const tipVals = [longTerm, runReward, subsidy];
+  const bdTipDots = [];
+  tipVals.forEach((v, i) => {
+    if (v > 0) bdTipDots.push({ x: endX.toFixed(1), y: (endY - 6 + bdTipDots.length * 7).toFixed(1), color: tipColors[i] });
+  });
+
+  const scrollEl = document.getElementById('bd-body');
+  const prevTop = keepScroll && scrollEl ? scrollEl.scrollTop : 0;
+
+  scrollEl.innerHTML = `
+    <div class="bd-hero-bg">
+      <div class="bd-summary-card">
+        <div class="bd-notice-bar">
+          <svg width="13" height="13" viewBox="0 0 16 16" fill="none">
+            <path d="M8 1.3L2.5 3.6v4.1c0 3.3 2.3 6.1 5.5 7 3.2-.9 5.5-3.7 5.5-7V3.6L8 1.3z" fill="#ef6d24"/>
+            <path d="M5.6 8.1l1.6 1.6 3.3-3.4" stroke="#fff" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span>数据统计截止${cutoff}</span>
+        </div>
+
+        <div class="bd-gauge-wrap">
+          <svg class="bd-gauge-svg" viewBox="0 0 300 190" aria-hidden="true">
+            <!-- 底部灰底轨道 -->
+            <path d="${bdArcPath(170, 370)}" fill="none" stroke="#edf0f5" stroke-width="10" stroke-linecap="round"/>
+            <!-- 按各项金额占比绘制主弧 -->
+            ${bdRingParts.map(part => `<path d="${part.d}" fill="none" stroke="${part.color}" stroke-width="10" stroke-linecap="round"/>`).join('')}
+            <!-- 末端竖向堆叠色点（长期奖励 / 跑单奖励 / 其他收入） -->
+            ${bdTipDots.map((d, i) => `<circle cx="${d.x}" cy="${d.y}" r="2.6" fill="${d.color}"/>`).join('')}
+            <!-- 右下角多色分段 (长期奖励 / 跑单奖励 / 其他收入)：仅在该项 > 0 时绘制 -->
+            ${longTerm > 0 ? '<path d="${bdArcPath(355, 358)}" fill="none" stroke="#e84d69" stroke-width="10" stroke-linecap="round"/>' : ''}
+            ${runReward > 0 ? '<path d="${bdArcPath(358, 362)}" fill="none" stroke="#7b4dff" stroke-width="10" stroke-linecap="round"/>' : ''}
+            ${subsidy > 0 ? '<path d="${bdArcPath(362, 370.9)}" fill="none" stroke="#5cc8a1" stroke-width="10" stroke-linecap="round"/>' : ''}
+          </svg>
+
+          <div class="bd-gauge-inner">
+            <div class="bd-gauge-label">
+              <span>实际收入(元)</span>
+              <button class="bd-eye-btn" onclick="toggleBdEye()" aria-label="显示或隐藏金额">${eyeIcon}</button>
+            </div>
+            <div class="bd-gauge-amount" data-lp="bd:net">${fmtBdVal(netVal)}</div>
+            <div class="bd-formula-pill">基础配送费+跑单奖励+长期奖励+其他收入+违约金或赔偿+代扣代付</div>
+          </div>
+        </div>
+
+        <div class="bd-sum-pager" id="bd-sum-pager" onscroll="onBdSummaryScroll()">
+          <div class="bd-sum-page">
+            <div class="bd-sum-item">
+              <div class="bd-sum-k"><i class="bd-sq" style="background:#1668ff"></i>基础配送费</div>
+              <div class="bd-sum-v">${fmtBdVal(basePay)}</div>
+            </div>
+            <div class="bd-sum-item">
+              <div class="bd-sum-k"><i class="bd-sq" style="background:#e84d69"></i>长期奖励</div>
+              <div class="bd-sum-v">${fmtBdVal(longTerm)}</div>
+            </div>
+            <div class="bd-sum-item">
+              <div class="bd-sum-k"><i class="bd-sq" style="background:#7b4dff"></i>跑单奖励</div>
+              <div class="bd-sum-v">${fmtBdVal(runReward)}</div>
+            </div>
+            <div class="bd-sum-item">
+              <div class="bd-sum-k"><i class="bd-sq" style="background:#5cc8a1"></i>其他收入</div>
+              <div class="bd-sum-v">${fmtBdVal(subsidy)}</div>
+            </div>
+          </div>
+          <div class="bd-sum-page">
+            <div class="bd-sum-item">
+              <div class="bd-sum-k"><i class="bd-sq" style="background:#ff7d00"></i>违规扣款</div>
+              <div class="bd-sum-v">${vioSum > 0 ? fmtBdVal(vioSum, true) : fmtBdVal(0)}</div>
+            </div>
+            <div class="bd-sum-item">
+              <div class="bd-sum-k"><i class="bd-sq" style="background:#86909c"></i>其他扣款</div>
+              <div class="bd-sum-v">${otherDeductSum > 0 ? fmtBdVal(otherDeductSum, true) : fmtBdVal(0)}</div>
+            </div>
+            <div class="bd-sum-item"></div>
+            <div class="bd-sum-item"></div>
+          </div>
+        </div>
+
+        <div class="bd-sum-dots" id="bd-sum-dots">
+          <span class="bd-dot active" onclick="setBdSummaryPage(0)"></span>
+          <span class="bd-dot" onclick="setBdSummaryPage(1)"></span>
+        </div>
+      </div>
     </div>
-    <div class="sec-card">
-      <div class="sec-title">收入构成</div>
-      <div class="kv-row"><span class="k">应发薪资合计</span><span class="v">${b.gross} 元</span></div>
-      <div class="kv-row"><span class="k">基础配送费（共 ${b.orders} 单）</span><span class="v">${b.basePay} 元</span></div>
-      <div class="kv-row"><span class="k">距离 / 时段 / 天气补贴</span><span class="v">${b.subsidy} 元</span></div>
-      <div class="kv-row"><span class="k">冲单与活动激励</span><span class="v">${b.reward} 元</span></div>
-      ${advanceHtml}
-      <div class="kv-row"><span class="k">违规扣款</span><span class="v">${b.deduct} 元</span></div>
-    </div>
-    <div class="sec-card">
-      <div class="sec-title">发薪信息</div>
-      <div class="kv-row"><span class="k">发薪站点</span><span class="v">${state.rider.station}</span></div>
-      <div class="kv-row"><span class="k">骑士姓名</span><span class="v">${state.rider.name}</span></div>
-      <div class="kv-row"><span class="k">结算方式</span><span class="v">月结 · 自动打款至绑定银行卡</span></div>
+
+    <div class="bd-cards-wrap">
+      <!-- 基础配送费 -->
+      <div class="bd-card">
+        <div class="bd-card-head">
+          <span class="bd-card-title">基础配送费</span>
+          <span class="bd-card-sub" onclick="openPage('income-plan')">具体规则见收入方案</span>
+        </div>
+        <div class="bd-thead bd-trow-4">
+          <span class="bd-c1">类型</span>
+          <span class="bd-c2">完单量</span>
+          <span class="bd-c3">单价</span>
+          <span class="bd-c4">小计</span>
+        </div>
+        ${baseRowsHtml}
+        <div class="bd-total-row">
+          <span class="bd-total-k">合计</span>
+          <span class="bd-total-v" data-lp="bd:basePay">${fmtBdVal(basePay)}</span>
+        </div>
+      </div>
+
+      <!-- 跑单奖励 -->
+      <div class="bd-card">
+        <div class="bd-card-head">
+          <span class="bd-card-title">跑单奖励</span>
+        </div>
+        <div class="bd-thead bd-trow-2">
+          <span>类型</span>
+          <span>小计</span>
+        </div>
+        <div class="bd-trow bd-trow-2">
+          <span>时段奖励</span>
+          <span class="bd-val">${fmtBdVal(rwTime)}</span>
+        </div>
+        <div class="bd-trow bd-trow-2">
+          <span>大额单补贴</span>
+          <span class="bd-val">${fmtBdVal(rwBig)}</span>
+        </div>
+        <div class="bd-trow bd-trow-2">
+          <span class="bd-label-q">服务质量优异奖${qIcon}</span>
+          <span class="bd-val">${fmtBdVal(rwQuality)}</span>
+        </div>
+        <div class="bd-trow bd-trow-2">
+          <span>重量奖励</span>
+          <span class="bd-val">${fmtBdVal(rwWeight)}</span>
+        </div>
+        <div class="bd-total-row">
+          <span class="bd-total-k">合计</span>
+          <span class="bd-total-v" data-lp="bd:runReward">${fmtBdVal(runReward)}</span>
+        </div>
+      </div>
+
+      <!-- 长期奖励（按服务天数分档） -->
+      <div class="bd-card">
+        <div class="bd-card-head">
+          <span class="bd-card-title">长期奖励</span>
+        </div>
+        <div class="bd-thead bd-trow-4">
+          <span class="bd-c1">类型</span>
+          <span class="bd-c2">完单量</span>
+          <span class="bd-c3">单价</span>
+          <span class="bd-c4">小计</span>
+        </div>
+        ${[
+          ['第0-179天', 0, 0],
+          ['第180-359天', 0, 0],
+          ['第360-539天', 0, 0],
+          ['第540-719天', 0, 0],
+          ['第720天起', 0, 0]
+        ].map(([name, cnt, sub]) => `
+        <div class="bd-trow bd-trow-4">
+          <span class="bd-c1">${name}</span>
+          <span class="bd-c2">${cnt ? cnt : '-'}</span>
+          <span class="bd-c3">${(sub ? (sub / (cnt || 1)) : 0).toFixed(2)}</span>
+          <span class="bd-c4">${fmtBdVal(sub)}</span>
+        </div>`).join('')}
+        <div class="bd-total-row">
+          <span class="bd-total-k">合计</span>
+          <span class="bd-total-v" data-lp="bd:longTerm">${fmtBdVal(longTerm)}</span>
+        </div>
+      </div>
+
+      <!-- 其他收入 -->
+      <div class="bd-card">
+        <div class="bd-card-head">
+          <span class="bd-card-title">其他收入</span>
+        </div>
+        <div class="bd-thead bd-trow-2">
+          <span>类型</span>
+          <span>小计</span>
+        </div>
+        <div class="bd-trow bd-trow-2">
+          <span class="bd-label-q">拼团·一口价${qIcon}</span>
+          <span class="bd-val">${fmtBdVal(subsidy)}</span>
+        </div>
+        <div class="bd-total-row">
+          <span class="bd-total-k">合计</span>
+          <span class="bd-total-v" data-lp="bd:subsidy">${fmtBdVal(subsidy)}</span>
+        </div>
+      </div>
+
+      <!-- 违规扣款 -->
+      <div class="bd-card">
+        <div class="bd-card-head">
+          <span class="bd-card-title">违规扣款</span>
+        </div>
+        <div class="bd-thead bd-trow-2">
+          <span>扣款项目</span>
+          <span>小计</span>
+        </div>
+        <div class="bd-trow bd-trow-2">
+          <span>配送原因取消</span>
+          <span class="bd-val">${vioCancel > 0 ? fmtBdVal(vioCancel, true) : fmtBdVal(0)}</span>
+        </div>
+        <div class="bd-trow bd-trow-2">
+          <span>虚假报备</span>
+          <span class="bd-val">${vioReport > 0 ? fmtBdVal(vioReport, true) : fmtBdVal(0)}</span>
+        </div>
+        <div class="bd-trow bd-trow-2">
+          <span>违规送达</span>
+          <span class="bd-val">${vioDeliver > 0 ? fmtBdVal(vioDeliver, true) : fmtBdVal(0)}</span>
+        </div>
+        <div class="bd-total-row">
+          <span class="bd-total-k">合计</span>
+          <span class="bd-total-v" data-lp="bd:deduct">${vioSum > 0 ? fmtBdVal(vioSum, true) : fmtBdVal(0)}</span>
+        </div>
+      </div>
+
+      <!-- 其他扣款 -->
+      <div class="bd-card">
+        <div class="bd-card-head">
+          <span class="bd-card-title">其他扣款</span>
+        </div>
+        <div class="bd-thead bd-trow-2">
+          <span>扣款项目</span>
+          <span>小计</span>
+        </div>
+        ${advanceAbs > 0 ? `
+        <div class="bd-trow bd-trow-2">
+          <span>预支薪资扣除</span>
+          <span class="bd-val">${fmtBdVal(advanceAbs, true)}</span>
+        </div>` : ''}
+        <div class="bd-trow bd-trow-2">
+          <span>其他减项</span>
+          <span class="bd-val">${otherDeduct > 0 ? fmtBdVal(otherDeduct, true) : fmtBdVal(0)}</span>
+        </div>
+        <div class="bd-total-row">
+          <span class="bd-total-k">合计</span>
+          <span class="bd-total-v" data-lp="bd:otherDeduct">${otherDeductSum > 0 ? fmtBdVal(otherDeductSum, true) : fmtBdVal(0)}</span>
+        </div>
+      </div>
     </div>
   `;
-  go('bill-detail');
+
+  if (keepScroll) {
+    scrollEl.scrollTop = prevTop;
+  } else {
+    scrollEl.scrollTop = 0;
+    go('bill-detail');
+  }
 }
 
 function getDynamicEta(o) {
@@ -1522,6 +1922,21 @@ const RIDER_FIELD_LABELS = {
   healthStatus: '健康证状态', vehicleStatus: '交通工具状态', gearStatus: '我的装备状态'
 };
 
+
+function saveBdField(field) {
+  const el = document.getElementById('bd-in-1');
+  if (!el) return;
+  const raw = el.value.trim();
+  const b = state.bills && state.bills[bdCurrentIdx];
+  if (!b) return;
+  if (field === 'orders') b.orders = Number(raw) || 0;
+  else b[field] = raw;
+  if (field === 'net') b.gross = raw;
+  closeSheet();
+  openBillDetail(bdCurrentIdx, true);
+  showToast('已保存并重新计算');
+}
+
 function openLpEditSheet(spec) {
   const parts = spec.split(':');
   const kind = parts[0];
@@ -1550,6 +1965,21 @@ function openLpEditSheet(spec) {
       <div class="form-row"><label>小时</label><input id="lp-in-1" type="number" min="0" value="${curH}"></div>
       <div class="form-row"><label>分钟</label><input id="lp-in-2" type="number" min="0" max="59" value="${curM}"></div>
       <button class="order-btn" style="margin-top:14px;" onclick="saveLpEdit()">保存修改</button>
+      <button class="order-btn" style="margin-top:8px;background:#f2f3f5;color:#555;" onclick="closeSheet()">取消</button>
+    `);
+    return;
+  }
+
+  if (kind === 'bd') {
+    const field = parts[1];
+    const b = (state.bills && state.bills[bdCurrentIdx]) || {};
+    const labels = { net: '实际收入', basePay: '基础配送费', longTerm: '长期奖励', runReward: '跑单奖励',
+      subsidy: '其他收入', deduct: '违规扣款', otherDeduct: '其他扣款', orders: '完单量' };
+    const cur = b[field] !== undefined ? b[field] : '';
+    openSheet(`
+      <div class="sheet-title">修改 ${labels[field] || field}</div>
+      <div class="form-row"><label>${labels[field] || field}</label><input id="bd-in-1" type="text" value="${cur}"></div>
+      <button class="order-btn" style="margin-top:14px;" onclick="saveBdField('${field}')">保存修改</button>
       <button class="order-btn" style="margin-top:8px;background:#f2f3f5;color:#555;" onclick="closeSheet()">取消</button>
     `);
     return;
@@ -1908,40 +2338,4 @@ if (params.get('cal') === '1') {
 }
 applyViewState();
 
-/* =========================================================
-   长按手势：「站点排名 / 荣誉勋章 / 等级」胶囊
-   按住 500ms 触发，松手取消；触发后不再触发 click
-   ========================================================= */
-function bindMetaLongPress() {
-  document.querySelectorAll('.work-meta span').forEach((el) => {
-    if (el.dataset.lpBound) return;
-    el.dataset.lpBound = '1';
-    let timer = null;
-    let fired = false;
-    const label = (el.textContent || '').trim();
-    const start = (e) => {
-      fired = false;
-      timer = setTimeout(() => {
-        fired = true;
-        if (navigator.vibrate) navigator.vibrate(12);
-        showToast(label + '：长按已触发（演示）');
-      }, 500);
-    };
-    const cancel = () => {
-      if (timer) { clearTimeout(timer); timer = null; }
-    };
-    el.addEventListener('touchstart', start, { passive: true });
-    el.addEventListener('touchend', cancel);
-    el.addEventListener('touchcancel', cancel);
-    el.addEventListener('touchmove', cancel, { passive: true });
-    // 桌面端用鼠标模拟
-    el.addEventListener('mousedown', start);
-    el.addEventListener('mouseup', cancel);
-    el.addEventListener('mouseleave', cancel);
-    el.addEventListener('click', (e) => {
-      if (fired) { e.preventDefault(); e.stopPropagation(); fired = false; }
-    }, true);
-  });
-}
-setTimeout(bindMetaLongPress, 0);
-document.addEventListener('DOMContentLoaded', bindMetaLongPress);
+

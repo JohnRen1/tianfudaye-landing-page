@@ -190,17 +190,17 @@
           <div class="mini-cat" onclick="openPage('mall')">
             <div class="mini-cat-title">商城</div>
             <div class="mini-cat-sub">热甲暖冬</div>
-            <img class="mini-cat-img" src="./assets/orig/cat-mall.png" alt="商城" style="width:56px;height:56px;right:-6px;bottom:-6px;">
+            <img class="mini-cat-img" src="./assets/orig/cat-mall.png" alt="商城">
           </div>
           <div class="mini-cat" onclick="openPage('care')">
             <div class="mini-cat-title">关怀</div>
-            <div class="mini-cat-sub">连签抽电动</div>
-            <img class="mini-cat-img" src="./assets/orig/cat-care.png" alt="关怀" style="width:58px;height:56px;right:-6px;bottom:-6px;">
+            <div class="mini-cat-sub">吃饭抽头盔</div>
+            <img class="mini-cat-img" src="./assets/orig/cat-care.png" alt="关怀">
           </div>
           <div class="mini-cat" onclick="openPage('learn')">
             <div class="mini-cat-title">学习</div>
             <div class="mini-cat-sub">干货随身学</div>
-            <img class="mini-cat-img" src="./assets/orig/cat-learn.png" alt="学习" style="width:56px;height:56px;right:-6px;bottom:-6px;">
+            <img class="mini-cat-img" src="./assets/orig/cat-learn.png" alt="学习">
           </div>
         </div>
 
@@ -485,18 +485,18 @@
       </header>
     </section>
 
-    <!-- ==================== VIEW 3: 月度账单明细 ==================== -->
+    <!-- ==================== VIEW 3: 账单详情 (1:1 复刻) ==================== -->
     <section class="view" id="view-bill-detail">
-      <header class="nav-white">
+      <header class="bd-nav-orange">
         <div class="nav-bar">
           <button class="nav-btn" onclick="back()" aria-label="返回">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1F2329" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
           </button>
-          <div class="nav-title" id="bd-title">账单明细</div>
-          <div style="width:40px"></div>
+          <div class="nav-title bd-nav-title" id="bd-title">账单详情</div>
+          <button class="bd-nav-action" onclick="openPage('income-plan')">查看方案</button>
         </div>
       </header>
-      <div class="scroll-body" id="bd-body"></div>
+      <div class="scroll-body bd-scroll" id="bd-body"></div>
     </section>
 
     <!-- ==================== VIEW 4: 接单大厅（验证后主屏） ==================== -->
