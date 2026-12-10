@@ -1010,7 +1010,7 @@ function renderIncomePlanHtml(r) {
       const confirm = ov.confirm !== undefined ? ov.confirm : base.confirm;
       const period = ov.period !== undefined ? ov.period : base.period;
       return `
-    <div class="ip-card" onclick="openPlanSheet()" data-lp="income-plan:${idx}">
+    <div class="ip-card ${active ? 'active' : 'expired'}" onclick="openPlanSheet()" data-lp="income-plan:${idx}">
       <div class="ip-head">
         <span class="ip-title">${base.title}</span>
         <span class="ip-status ${active ? 'active' : 'expired'}">

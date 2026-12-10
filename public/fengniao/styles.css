@@ -3306,6 +3306,10 @@ body {
   margin-bottom: 8px;
 }
 
+.ip-card.expired .ip-title {
+  color: #8c9199;
+}
+
 .ip-title {
   font-size: 18px;
   font-weight: 600;
