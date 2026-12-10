@@ -1,4 +1,4 @@
-const CACHE_NAME = 'fengniao-pwa-v94';
+const CACHE_NAME = 'fengniao-pwa-v95';
 const ASSETS = [
   './',
   './index.html',
@@ -28,6 +28,26 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
+  const url = new URL(event.request.url);
+  const isCoreAsset =
+    url.origin === self.location.origin &&
+    (/\.(html|js|css|json)(\?|$)/.test(url.pathname) || url.pathname.endsWith('/'));
+
+  if (isCoreAsset) {
+    event.respondWith(
+      fetch(event.request)
+        .then((res) => {
+          if (res && res.status === 200 && res.type === 'basic') {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+          }
+          return res;
+        })
+        .catch(() => caches.match(event.request))
+    );
+    return;
+  }
+
   event.respondWith(
     caches.match(event.request).then((cached) => {
       const fetchPromise = fetch(event.request)
