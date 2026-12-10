@@ -101,7 +101,7 @@
               <div class="work-name" id="w-name" data-lp="rider:name">李佳琦</div>
               <div class="work-meta">
                 <span onclick="openPage('station-rank')" data-lp="rider:rank">站点排名 <b id="w-rank" style="font-weight:500;">No.34</b> ›</span>
-                <span onclick="openPage('medals')">荣誉勋章 ›</span>
+                <span onclick="openPage('medals')" data-lp="rider:medals">荣誉勋章 ›</span>
                 <span onclick="openPage('level')" data-lp="rider:level">等级 <b id="w-level" style="font-weight:500;">14</b> ›</span>
               </div>
             </div>
@@ -492,8 +492,8 @@
           <button class="nav-btn" onclick="back()" aria-label="返回">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
           </button>
-          <div class="nav-title bd-nav-title" id="bd-title">账单详情</div>
-          <button class="bd-nav-action" onclick="openPage('income-plan')">查看方案</button>
+          <div class="nav-title bd-nav-title" id="bd-title" data-lp="bd-text:navTitle">账单详情</div>
+          <button class="bd-nav-action" id="bd-nav-action" onclick="openPage('income-plan')" data-lp="bd-text:navAction">查看方案</button>
         </div>
       </header>
       <div class="scroll-body bd-scroll" id="bd-body"></div>
@@ -514,7 +514,7 @@
                   <path d="M5.2 9.2l2.5 2.5 5.1-5.2" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                 </svg>
               </span>
-              <span class="hv2-status-txt" id="hall-status-txt">上线中</span>
+              <span class="hv2-status-txt" id="hall-status-txt">下线中</span>
               <svg class="hv2-caret" width="9" height="6" viewBox="0 0 10 6" fill="currentColor"><path d="M1 1l4 4 4-4z"/></svg>
             </button>
           </div>

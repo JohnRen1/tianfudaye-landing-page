@@ -3317,7 +3317,7 @@ body {
 }
 
 .ip-title {
-  font-size: 18px;
+  font-size: 16.5px;
   font-weight: 600;
   color: #1a1a1a;
 }
@@ -3326,7 +3326,7 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 14px;
+  font-size: 13.5px;
   flex-shrink: 0;
 }
 
@@ -3338,7 +3338,7 @@ body {
 }
 
 .ip-status small {
-  font-size: 14px;
+  font-size: 13.5px;
   color: #b8bcc2;
   margin-left: 1px;
   font-weight: 400;
@@ -3361,7 +3361,7 @@ body {
 }
 
 .ip-line {
-  font-size: 15px;
+  font-size: 14.5px;
   color: #8c9199;
   line-height: 1.25;
   margin-top: 6px;

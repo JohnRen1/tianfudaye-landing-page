@@ -152,7 +152,7 @@ function openPage(pageId, isBackNav) {
       html: () => `
         <div class="detail-hero">
           <div class="detail-hero-label">已点亮荣誉勋章</div>
-          <div class="detail-hero-num">6 <span style="font-size:15px;color:#8c8f94;font-weight:400;">/ 9 枚</span></div>
+          <div class="detail-hero-num">${r.medals ?? 6} <span style="font-size:15px;color:#8c8f94;font-weight:400;">/ 9 枚</span></div>
           <div class="detail-hero-sub">佩戴勋章可展示在顾客端骑士名片中</div>
         </div>
         <div class="sec-card">
