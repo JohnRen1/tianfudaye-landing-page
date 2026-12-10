@@ -299,7 +299,7 @@ const DEFAULT_DATA = {
 let state = loadState();
 let navStack = ['hall'];
 let currentHallTab = 'new';
-let isWorking = true;
+let isWorking = false;  // 默认下线状态（真机首屏）
 let hallTaskSheetOpen = false;
 let hallStatusPopoverOpen = false;
 
@@ -1907,3 +1907,41 @@ if (params.get('cal') === '1') {
   renderOrders();
 }
 applyViewState();
+
+/* =========================================================
+   长按手势：「站点排名 / 荣誉勋章 / 等级」胶囊
+   按住 500ms 触发，松手取消；触发后不再触发 click
+   ========================================================= */
+function bindMetaLongPress() {
+  document.querySelectorAll('.work-meta span').forEach((el) => {
+    if (el.dataset.lpBound) return;
+    el.dataset.lpBound = '1';
+    let timer = null;
+    let fired = false;
+    const label = (el.textContent || '').trim();
+    const start = (e) => {
+      fired = false;
+      timer = setTimeout(() => {
+        fired = true;
+        if (navigator.vibrate) navigator.vibrate(12);
+        showToast(label + '：长按已触发（演示）');
+      }, 500);
+    };
+    const cancel = () => {
+      if (timer) { clearTimeout(timer); timer = null; }
+    };
+    el.addEventListener('touchstart', start, { passive: true });
+    el.addEventListener('touchend', cancel);
+    el.addEventListener('touchcancel', cancel);
+    el.addEventListener('touchmove', cancel, { passive: true });
+    // 桌面端用鼠标模拟
+    el.addEventListener('mousedown', start);
+    el.addEventListener('mouseup', cancel);
+    el.addEventListener('mouseleave', cancel);
+    el.addEventListener('click', (e) => {
+      if (fired) { e.preventDefault(); e.stopPropagation(); fired = false; }
+    }, true);
+  });
+}
+setTimeout(bindMetaLongPress, 0);
+document.addEventListener('DOMContentLoaded', bindMetaLongPress);
