@@ -34,6 +34,10 @@ const nextConfig = {
         source: '/daily-quiz',
         headers: [{ key: 'Cache-Control', value: 'no-store, max-age=0' }],
       },
+      {
+        source: '/consultation-submit',
+        headers: [{ key: 'Cache-Control', value: 'no-store, max-age=0' }],
+      },
     ]
   },
 }
