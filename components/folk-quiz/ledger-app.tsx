@@ -2,7 +2,7 @@
 
 import { FormEvent, useEffect, useState } from "react";
 import { questions } from "@/lib/folk-quiz/questions";
-import { fetchEvent, fetchRecords, formatDuration, formatEventTime, fromDatetimeLocalValue, leaderboardFrom, saveEvent, toDatetimeLocalValue } from "@/lib/folk-quiz/records";
+import { clearRecords, fetchEvent, fetchRecords, formatDuration, formatEventTime, fromDatetimeLocalValue, leaderboardFrom, saveEvent, toDatetimeLocalValue } from "@/lib/folk-quiz/records";
 import type { RecordRow } from "@/lib/folk-quiz/types";
 import "./folk-quiz.css";
 
@@ -14,6 +14,8 @@ export function LedgerApp() {
   const [endValue, setEndValue] = useState("");
   const [eventMessage, setEventMessage] = useState("正在读取活动时间");
   const [savingEvent, setSavingEvent] = useState(false);
+  const [clearingLedger, setClearingLedger] = useState(false);
+  const [ledgerMessage, setLedgerMessage] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -21,7 +23,7 @@ export function LedgerApp() {
       void fetchRecords()
         .then((stored) => {
           if (!active) return;
-          setLedger({ rows: leaderboardFrom(stored), sample: stored.length === 0, failed: false });
+          setLedger({ rows: leaderboardFrom(stored), sample: false, failed: false });
         })
         .catch(() => {
           if (!active) return;
@@ -44,7 +46,24 @@ export function LedgerApp() {
         if (active) setEventMessage("活动时间读取失败");
       });
     window.addEventListener("focus", sync);
-    return () => {
+    async function handleClearLedger() {
+    if (!window.confirm("确认清空全部参赛记录吗？清空后不可恢复，活动时间设置会保留。")) {
+      return;
+    }
+    setClearingLedger(true);
+    setLedgerMessage("");
+    try {
+      const { deletedCount } = await clearRecords();
+      setLedger({ rows: [], sample: false, failed: false });
+      setLedgerMessage(`已清理 ${deletedCount} 条参赛记录`);
+    } catch (cause) {
+      setLedgerMessage(cause instanceof Error ? cause.message : "台账清理失败");
+    } finally {
+      setClearingLedger(false);
+    }
+  }
+
+  return () => {
       active = false;
       window.removeEventListener("focus", sync);
     };
@@ -69,6 +88,23 @@ export function LedgerApp() {
     }
   }
 
+  async function handleClearLedger() {
+    if (!window.confirm("确认清空全部参赛记录吗？清空后不可恢复，活动时间设置会保留。")) {
+      return;
+    }
+    setClearingLedger(true);
+    setLedgerMessage("");
+    try {
+      const { deletedCount } = await clearRecords();
+      setLedger({ rows: [], sample: false, failed: false });
+      setLedgerMessage(`已清理 ${deletedCount} 条参赛记录`);
+    } catch (cause) {
+      setLedgerMessage(cause instanceof Error ? cause.message : "台账清理失败");
+    } finally {
+      setClearingLedger(false);
+    }
+  }
+
   return (
     <div className="folk-quiz">
       <a className="skip" href="#main">跳到主要内容</a>
@@ -82,8 +118,13 @@ export function LedgerApp() {
           <button className="primary" type="submit" disabled={savingEvent}>保存活动时间</button>
         </form>
         <header className="ledger-head">
-          <h1>参赛台账</h1>
-          <p>{ledger == null ? "正在读取记录" : ledger.failed ? "记录读取失败" : ledger.sample ? "当前是示例记录" : `共 ${rows.length} 条`}</p>
+          <div>
+            <h1>参赛台账</h1>
+            <p>{ledger == null ? "正在读取记录" : ledger.failed ? "记录读取失败" : ledgerMessage || `共 ${rows.length} 条`}</p>
+          </div>
+          <button className="primary clear-btn" type="button" onClick={() => void handleClearLedger()} disabled={clearingLedger || rows.length === 0}>
+            {clearingLedger ? "正在清理..." : "清空台账"}
+          </button>
         </header>
         {ledger?.failed ? null : ledger != null && rows.length === 0 ? (
           <p className="empty">还没有参赛记录</p>

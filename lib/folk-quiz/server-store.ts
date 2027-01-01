@@ -85,7 +85,7 @@ export function normalizeNewRecord(input: unknown, limitSeconds = QUIZ_LIMIT_SEC
   return { name, phone, score, wrongCount, baseDuration, penaltySeconds, finalDuration }
 }
 
-export async function listFolkQuizRecords(): Promise<RecordRow[]> {
+async function listRecordPaths(): Promise<string[]> {
   await ensureBucket()
   const client = createServiceClient()
   const paths: string[] = []
@@ -96,6 +96,12 @@ export async function listFolkQuizRecords(): Promise<RecordRow[]> {
     paths.push(...names.map((name) => `${FOLDER}/${name}`))
     if ((data ?? []).length < 1000) break
   }
+  return paths
+}
+
+export async function listFolkQuizRecords(): Promise<RecordRow[]> {
+  const paths = await listRecordPaths()
+  const client = createServiceClient()
   const rows = await Promise.all(paths.map(async (path) => {
     const { data, error } = await client.storage.from(BUCKET).download(path)
     if (error || !data) return null
@@ -106,6 +112,17 @@ export async function listFolkQuizRecords(): Promise<RecordRow[]> {
     }
   }))
   return rows.filter((row): row is RecordRow => row != null)
+}
+
+export async function clearFolkQuizRecords(): Promise<{ deletedCount: number }> {
+  const paths = await listRecordPaths()
+  if (paths.length === 0) return { deletedCount: 0 }
+  const client = createServiceClient()
+  for (let i = 0; i < paths.length; i += 1000) {
+    const { error } = await client.storage.from(BUCKET).remove(paths.slice(i, i + 1000))
+    if (error) throw new Error(error.message)
+  }
+  return { deletedCount: paths.length }
 }
 
 export type QuizEventWindow = { startAt: string; endAt: string }

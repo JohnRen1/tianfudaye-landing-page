@@ -481,10 +481,19 @@
 
 .folk-quiz .ledger-head {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 16px;
   margin-bottom: 16px;
+}
+
+.folk-quiz .ledger-head .clear-btn {
+  width: auto;
+  height: 36px;
+  margin-top: 0;
+  padding: 0 14px;
+  font-size: 14px;
+  white-space: nowrap;
 }
 
 .folk-quiz .ledger-head h1 {
