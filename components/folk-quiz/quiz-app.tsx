@@ -2,7 +2,7 @@
 
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { gradeAnswers, questions } from "@/lib/folk-quiz/questions";
-import { NAME_TAKEN_MESSAGE, eventLimitSeconds, fetchEvent, fetchRecords, formatDuration, formatEventTime, formatSpokenDuration, isNameTaken, leaderboardFrom, submitRecord, validPhone, type QuizEventState } from "@/lib/folk-quiz/records";
+import { NAME_TAKEN_MESSAGE, eventLimitSeconds, fetchEvent, fetchRecords, formatDuration, formatEventTime, formatSpokenDuration, isNameTaken, submitRecord, validPhone, type QuizEventState } from "@/lib/folk-quiz/records";
 import type { RecordRow } from "@/lib/folk-quiz/types";
 import "./folk-quiz.css";
 
@@ -28,10 +28,7 @@ function Trophy() {
   );
 }
 
-function ResultScreen({ result, total, rows, timedOut }: { result: RecordRow; total: number; rows: RecordRow[]; timedOut: boolean }) {
-  const board = leaderboardFrom(rows);
-  const rank = Math.max(1, board.findIndex((row) => row.id === result.id) + 1);
-
+function ResultScreen({ result, total, timedOut }: { result: RecordRow; total: number; timedOut: boolean }) {
   return (
     <main id="main" className="quiz-page finish">
       <div className="frame">
@@ -40,10 +37,6 @@ function ResultScreen({ result, total, rows, timedOut }: { result: RecordRow; to
           <h1>答题完成</h1>
           <p>{result.name}，你已完成全部题目</p>
         </div>
-        <section className="rank-card">
-          <span>当前排名</span>
-          <strong>第 {rank} 名</strong>
-        </section>
         <div className="stat-grid">
           <div><span>原始用时</span><b>{formatSpokenDuration(result.baseDuration)}</b></div>
           <div><span>答对题数</span><b className="good">{result.score} / {total}</b></div>
@@ -405,7 +398,7 @@ export function QuizApp() {
         </main>
       )}
       {screen === "result" && result && (
-        <ResultScreen result={result} total={questions.length} rows={rows} timedOut={timedOut} />
+        <ResultScreen result={result} total={questions.length} timedOut={timedOut} />
       )}
     </div>
   );
